@@ -12,7 +12,7 @@ from flask_wtf.csrf import CSRFError
 
 from config import Config
 from extensions import login_manager, csrf, migrate, limiter
-from models import db, User, Admin
+from models import db, User, Admin, Station
 from routes.auth import auth_bp
 from routes.booking import booking_bp
 from routes.grievance import grievance_bp
@@ -77,6 +77,52 @@ def create_app(config_class=Config) -> Flask:
     if not os.environ.get("SKIP_CREATE_ALL"):
         with application.app_context():
             db.create_all()
+
+            # Ensure default Admins exist
+            try:
+                admin = Admin.query.filter_by(username="admin").first()
+                if not admin:
+                    admin = Admin(username="admin", full_name="Railway Controller", role="controller")
+                    admin.set_password("admin123")
+                    db.session.add(admin)
+                else:
+                    admin.set_password("admin123")
+
+                sm = Admin.query.filter_by(username="stationmaster").first()
+                if not sm:
+                    sm = Admin(username="stationmaster", full_name="Station Master", role="station_master")
+                    sm.set_password("master123")
+                    db.session.add(sm)
+
+                # Ensure default Users exist
+                ankit_user = User.query.filter_by(username="ankit").first()
+                if not ankit_user:
+                    ankit_user = User(
+                        username="ankit",
+                        full_name="Ankit Maurya",
+                        email="ankitmaurya274204@gmail.com",
+                        mobile="9876543210",
+                    )
+                    ankit_user.set_password("ankit123")
+                    db.session.add(ankit_user)
+                else:
+                    ankit_user.set_password("ankit123")
+
+                demo_user = User.query.filter_by(username="demo_user").first()
+                if not demo_user:
+                    demo_user = User(
+                        username="demo_user",
+                        full_name="Demo Passenger",
+                        email="demo@railease.in",
+                        mobile="9876543211",
+                    )
+                    demo_user.set_password("demo123")
+                    db.session.add(demo_user)
+
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+
             # Auto-seed stations dataset if running fresh (e.g. on Render)
             try:
                 if Station.query.count() < 100:
