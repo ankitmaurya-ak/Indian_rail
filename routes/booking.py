@@ -366,6 +366,17 @@ def book_live_train():
 
     from_station = Station.query.filter_by(code=from_code).first()
     to_station = Station.query.filter_by(code=to_code).first()
+
+    # Self-heal / auto-register station if not yet present in database
+    if not from_station and from_code:
+        from_station = Station(code=from_code, name=from_code, zone="IR")
+        db.session.add(from_station)
+        db.session.flush()
+    if not to_station and to_code:
+        to_station = Station(code=to_code, name=to_code, zone="IR")
+        db.session.add(to_station)
+        db.session.flush()
+
     travel_date_val = parse_travel_date(travel_date_str)
     if not all([train_number, from_station, to_station, travel_date_val]):
         flash("Invalid live train or station selection.", "danger")

@@ -119,10 +119,12 @@
       <div class="card-body">
         {% if saved_passengers is defined and saved_passengers|length > 0 %}
         <div class="mb-3 p-2 rounded border bg-light d-flex flex-wrap align-items-center gap-2">
-          <span class="small fw-700 text-navy"><i class="bi bi-person-vcard text-orange me-1"></i>Master List Quick-Fill:</span>
+          <span class="small fw-700 text-navy"><i class="bi bi-person-vcard text-orange me-1"></i>Master List
+            Quick-Fill:</span>
           {% for sp in saved_passengers %}
           <button type="button" class="btn btn-sm btn-outline-rail py-0 px-2 saved-pax-fill-btn"
-                  data-name="{{ sp.name }}" data-age="{{ sp.age }}" data-gender="{{ sp.gender }}" data-berth="{{ sp.berth_preference }}">
+            data-name="{{ sp.name }}" data-age="{{ sp.age }}" data-gender="{{ sp.gender }}"
+            data-berth="{{ sp.berth_preference }}">
             + {{ sp.name }} ({{ sp.age }}/{{ sp.gender[0] }})
           </button>
           {% endfor %}

@@ -77,6 +77,30 @@ def create_app(config_class=Config) -> Flask:
     if not os.environ.get("SKIP_CREATE_ALL"):
         with application.app_context():
             db.create_all()
+            # Auto-seed stations dataset if running fresh (e.g. on Render)
+            try:
+                if Station.query.count() < 100:
+                    data_file = os.path.join(os.path.dirname(__file__), "stations_data.json")
+                    if os.path.exists(data_file):
+                        import json
+                        with open(data_file, "r", encoding="utf-8") as f:
+                            sdata = json.load(f)
+                        existing_codes = {s.code for s in Station.query.all()}
+                        new_stations = []
+                        for feat in sdata.get("features", []):
+                            props = feat.get("properties") or {}
+                            cd = str(props.get("code") or "").strip().upper()[:10]
+                            nm = str(props.get("name") or "").strip()[:120]
+                            zn = str(props.get("zone") or "IR").strip()[:10] or "IR"
+                            st = str(props.get("state") or "").strip()[:60]
+                            if cd and nm and cd not in existing_codes:
+                                existing_codes.add(cd)
+                                new_stations.append(Station(code=cd, name=nm, zone=zn, state=st))
+                        if new_stations:
+                            db.session.bulk_save_objects(new_stations)
+                            db.session.commit()
+            except Exception:
+                pass
 
     return application
 
