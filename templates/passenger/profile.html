@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}My Profile – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <h2 class="section-title"><i class="bi bi-person-gear me-2"></i>Passenger Profile &amp; Security</h2>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-person-lines-fill me-1"></i> Personal Details</div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('auth.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update_profile">
+            <div class="mb-3">
+              <label for="prof-username" class="form-label fw-700 small text-navy">Username</label>
+              <input type="text" id="prof-username" class="form-control" value="{{ current_user.username }}" disabled>
+            </div>
+            <div class="mb-3">
+              <label for="prof-fullname" class="form-label fw-700 small text-navy">Full Name</label>
+              <input type="text" id="prof-fullname" class="form-control" name="full_name"
+                value="{{ current_user.full_name }}" required>
+            </div>
+            <div class="mb-3">
+              <label for="prof-email" class="form-label fw-700 small text-navy">Email Address</label>
+              <input type="email" id="prof-email" class="form-control" name="email" value="{{ current_user.email }}"
+                required>
+            </div>
+            <div class="mb-3">
+              <label for="prof-mobile" class="form-label fw-700 small text-navy">Mobile Number</label>
+              <input type="tel" id="prof-mobile" class="form-control" name="mobile" value="{{ current_user.mobile }}"
+                pattern="[0-9]{10}" maxlength="10" required>
+            </div>
+            <button type="submit" class="btn btn-orange"><i class="bi bi-check-circle me-1"></i>Save Profile</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-shield-lock me-1"></i> Change Password</div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('auth.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="change_password">
+            <div class="mb-3">
+              <label for="prof-cur-pwd" class="form-label fw-700 small text-navy">Current Password</label>
+              <input type="password" id="prof-cur-pwd" class="form-control" name="current_password" required>
+            </div>
+            <div class="mb-3">
+              <label for="prof-new-pwd" class="form-label fw-700 small text-navy">New Password</label>
+              <input type="password" id="prof-new-pwd" class="form-control" name="new_password" minlength="6" required>
+            </div>
+            <div class="mb-3">
+              <label for="prof-confirm-pwd" class="form-label fw-700 small text-navy">Confirm New Password</label>
+              <input type="password" id="prof-confirm-pwd" class="form-control" name="confirm_password" minlength="6"
+                required>
+            </div>
+            <button type="submit" class="btn btn-primary-rail"><i class="bi bi-key me-1"></i>Update Password</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Passenger Master List (Frequent Travelers) -->
+  <div class="card-rail mt-4">
+    <div class="card-header-rail d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-person-vcard me-1"></i> Saved Passenger Master List (1-Click Quick-Fill at Booking)</span>
+      <span class="badge bg-navy">{{ saved_passengers|length if saved_passengers is defined else 0 }} / 10 Saved</span>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('auth.profile') }}" class="row g-2 align-items-end mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add_saved_pax">
+        <div class="col-md-4">
+          <label for="sp-name" class="form-label small fw-700 text-navy">Passenger Full Name</label>
+          <input type="text" id="sp-name" class="form-control form-control-sm" name="sp_name" placeholder="As per Govt ID" required maxlength="120">
+        </div>
+        <div class="col-md-2">
+          <label for="sp-age" class="form-label small fw-700 text-navy">Age</label>
+          <input type="number" id="sp-age" class="form-control form-control-sm" name="sp_age" min="1" max="120" placeholder="Age" required>
+        </div>
+        <div class="col-md-2">
+          <label for="sp-gender" class="form-label small fw-700 text-navy">Gender</label>
+          <select id="sp-gender" class="form-select form-select-sm" name="sp_gender" required>
+            <option value="">Select</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="sp-berth" class="form-label small fw-700 text-navy">Berth Pref</label>
+          <select id="sp-berth" class="form-select form-select-sm" name="sp_berth">
+            <option value="No Preference">No Preference</option>
+            <option value="Lower">Lower</option>
+            <option value="Middle">Middle</option>
+            <option value="Upper">Upper</option>
+            <option value="Side Lower">Side Lower</option>
+            <option value="Side Upper">Side Upper</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-sm btn-orange w-100"><i class="bi bi-plus-circle me-1"></i>Save Co-Traveler</button>
+        </div>
+      </form>
+
+      {% if saved_passengers is defined and saved_passengers|length > 0 %}
+      <div class="table-responsive">
+        <table class="table table-rail mb-0 small">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Age</th>
+              <th>Gender</th>
+              <th>Preferred Berth</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sp in saved_passengers %}
+            <tr>
+              <td class="fw-700 text-navy">{{ sp.name }}</td>
+              <td>{{ sp.age }}</td>
+              <td>{{ sp.gender }}</td>
+              <td>{{ sp.berth_preference }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('auth.profile') }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="delete_saved_pax">
+                  <input type="hidden" name="sp_id" value="{{ sp.id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ sp.name }}">
+                    <i class="bi bi-trash"></i> Remove
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center py-3 text-muted small">
+        No saved passengers yet. Add family members above for 1-click filling during ticket booking.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

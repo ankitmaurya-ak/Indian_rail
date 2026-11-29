@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}PNR Status – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <h2 class="section-title"><i class="bi bi-upc-scan me-2"></i>PNR Status Enquiry</h2>
+
+  <div class="row justify-content-center mb-4">
+    <div class="col-md-6">
+      <div class="card-rail">
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('booking.pnr_enquiry') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="pnr-lookup-input" class="form-label fw-700 text-navy">Enter 10-Digit PNR Number</label>
+            <div class="input-group">
+              <span class="input-group-text bg-navy text-white"><i class="bi bi-upc-scan"></i></span>
+              <input type="text" id="pnr-lookup-input" class="form-control form-control-lg mono ls-3" name="pnr"
+                placeholder="e.g. 4234567890" pattern="[0-9]{10}" maxlength="10" required value="{{ pnr_query or '' }}">
+              <button type="submit" class="btn btn-orange"><i class="bi bi-search me-1"></i>Check Status</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if booking %}
+  <div class="pnr-status-panel mx-auto w-max-850">
+    <div class="pnr-status-header">
+      <h4 class="mb-1 fw-800 mono">PNR: {{ booking.pnr }}</h4>
+      <p class="mb-0 opacity-75">{{ train.number }} — {{ train.name }}</p>
+    </div>
+    <div class="pnr-status-body">
+      <div class="row mb-3">
+        <div class="col-md-3">
+          <small class="text-muted">From</small>
+          <div class="fw-700 text-navy">{{ from_station.name }} ({{ from_station.code }})</div>
+        </div>
+        <div class="col-md-3">
+          <small class="text-muted">To</small>
+          <div class="fw-700 text-navy">{{ to_station.name }} ({{ to_station.code }})</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Date</small>
+          <div class="fw-700">{{ booking.travel_date }}</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Class</small>
+          <div class="fw-700 text-orange">{{ booking.class_type }}</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Status</small>
+          <div>
+            {% if booking.booking_status == 'CONFIRMED' %}
+            <span class="badge-cnf">CONFIRMED</span>
+            {% elif booking.booking_status == 'CANCELLED' %}
+            <span class="badge-cancelled">CANCELLED</span>
+            {% else %}
+            <span class="badge-wl">{{ booking.booking_status }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if wl_pred %}
+      <div class="alert alert-{{ wl_pred.badge }} py-2 small fw-700 mb-3">
+        🤖 AI Confirmation Predictor: <strong>{{ wl_pred.probability }}% ({{ wl_pred.label }})</strong> — Auto-upgrades
+        automatically if confirmed passengers cancel.
+      </div>
+      {% endif %}
+
+      <div class="table-responsive">
+        <table class="table table-rail mb-0">
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th>Passenger</th>
+              <th>Age/Gender</th>
+              <th>Coach / Queue</th>
+              <th>Berth</th>
+              <th>Berth Type</th>
+              <th>Current Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in passengers %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td class="fw-600">{{ p.name }}</td>
+              <td>{{ p.age }} / {{ p.gender }}</td>
+              <td><span class="train-number fs-080">{{ p.coach }}</span></td>
+              <td class="fw-700">{{ p.seat_number }}</td>
+              <td>{{ p.berth_type }}</td>
+              <td>
+                {% if booking.booking_status == 'CANCELLED' %}
+                <span class="badge-cancelled">CAN</span>
+                {% elif p.status == 'CNF' %}
+                <span class="badge-cnf">CNF</span>
+                {% else %}
+                <span class="badge-wl">{{ p.status }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-4">
+        <h6 class="fw-700 text-navy"><i class="bi bi-clock-history me-1"></i>Reservation Timeline</h6>
+        <div class="timeline mt-3">
+          <div class="timeline-item active">
+            <div class="timeline-title">Ticket Booked</div>
+            <div class="timeline-text">{{ booking.booked_at.strftime('%d %b %Y, %I:%M %p') if booking.booked_at else
+              'N/A' }}</div>
+          </div>
+          <div class="timeline-item {{ 'active' if booking.payment_status in ['PAID', 'REFUNDED'] }}">
+            <div class="timeline-title">Payment {{ booking.payment_status }}</div>
+            <div class="timeline-text">₹{{ booking.final_amount }} via {{ booking.payment_method }} ({{
+              booking.payment_txn_id or 'Verified' }})</div>
+          </div>
+          <div class="timeline-item active">
+            <div class="timeline-title">Reservation {{ booking.booking_status }}</div>
+            <div class="timeline-text">
+              {% if booking.booking_status == 'CANCELLED' %}
+              Cancelled — Refund ₹{{ '%.2f'|format(booking.refund_amount or 0) }} (Clerkage ₹{{
+              '%.2f'|format(booking.clerkage_fee or 0) }})
+              {% else %}
+              Coach &amp; berth allocated
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% elif live_pnr %}
+  <div class="pnr-status-panel mx-auto w-max-850">
+    <div class="pnr-status-header">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <h4 class="mb-1 fw-800 mono">PNR: {{ live_pnr.pnr }}</h4>
+          <p class="mb-0 opacity-75">{{ live_pnr.train_number }} — {{ live_pnr.train_name }}</p>
+        </div>
+        <span class="badge bg-warning text-dark">Live Indian Railways API</span>
+      </div>
+    </div>
+    <div class="pnr-status-body">
+      <div class="row mb-3">
+        <div class="col-md-3">
+          <small class="text-muted">From</small>
+          <div class="fw-700 text-navy">{{ live_pnr.from_station }}</div>
+        </div>
+        <div class="col-md-3">
+          <small class="text-muted">To</small>
+          <div class="fw-700 text-navy">{{ live_pnr.to_station }}</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Journey Date</small>
+          <div class="fw-700">{{ live_pnr.journey_date }}</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Class / Quota</small>
+          <div class="fw-700 text-orange">{{ live_pnr.class_type }} ({{ live_pnr.quota }})</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Chart Status</small>
+          <div><span class="badge bg-navy">{{ live_pnr.chart_status }}</span></div>
+        </div>
+      </div>
+
+      {% if live_pnr.passengers %}
+      <div class="table-responsive">
+        <table class="table table-rail mb-0">
+          <thead>
+            <tr>
+              <th>Passenger #</th>
+              <th>Booking Status</th>
+              <th>Current Status</th>
+              <th>Coach</th>
+              <th>Berth No.</th>
+              <th>Berth</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in live_pnr.passengers %}
+            <tr>
+              <td>Passenger {{ p.serial }}</td>
+              <td class="mono">{{ p.booking_status }}</td>
+              <td><span class="badge-cnf">{{ p.current_status }}</span></td>
+              <td><span class="train-number fs-080">{{ p.coach }}</span></td>
+              <td class="fw-700">{{ p.berth_no }}</td>
+              <td>{{ p.berth_code or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% elif pnr_query %}
+  <div class="empty-state">
+    <div class="empty-icon">❌</div>
+    <h5 class="text-navy">PNR Not Found</h5>
+    <p class="text-muted">No booking found with PNR <strong>{{ pnr_query }}</strong>. Please check and try again.</p>
+    {% if live_api_enabled and live_pnr_error %}
+    <p class="small text-muted mb-0">Live IRCTC Lookup: {{ live_pnr_error }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

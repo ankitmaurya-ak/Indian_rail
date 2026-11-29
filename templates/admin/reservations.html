@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Reservations Audit – RailEase Admin{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h2 class="section-title mb-0"><i class="bi bi-clipboard-data me-2"></i>Passenger Reservation Master Audit</h2>
+    <div class="w-min-260">
+      <label for="reservation-filter-input" class="visually-hidden">Filter reservations</label>
+      <input type="text" class="form-control" id="reservation-filter-input" placeholder="🔍 Filter by PNR, Name, Train, Status..." aria-label="Filter reservations by PNR, Name, Train, or Status">
+    </div>
+  </div>
+
+  <div class="card-rail">
+    <div class="card-body">
+      {% if bookings|length > 0 %}
+      <div class="table-responsive">
+        <table class="table table-rail mb-0">
+          <thead>
+            <tr>
+              <th>PNR</th>
+              <th>Booked By</th>
+              <th>Train &amp; Route</th>
+              <th>Date / Class</th>
+              <th>Passenger Manifest &amp; Coach Allocation</th>
+              <th>Amount / Payment</th>
+              <th>Status</th>
+              <th>ERS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bookings %}
+            <tr class="reservation-row">
+              <td class="fw-800 mono ls-1">{{ b.pnr }}</td>
+              <td>
+                <div class="fw-600">{{ b.user.full_name }}</div>
+                <div class="small text-muted">{{ b.contact_email or b.user.email }}<br>{{ b.contact_mobile or b.user.mobile }}</div>
+              </td>
+              <td>
+                <span class="train-number fs-075">{{ b.train.number }}</span>
+                <span class="small d-block">{{ b.train.name }}</span>
+                <span class="small fw-600 text-navy">{{ b.from_station.code }} → {{ b.to_station.code }}</span>
+              </td>
+              <td>
+                <div class="mono small">{{ b.travel_date }}</div>
+                <span class="text-orange fw-700">{{ b.class_type }}</span>
+              </td>
+              <td class="small">
+                {% for p in b.passengers %}
+                <div class="mb-1">
+                  <strong>{{ loop.index }}. {{ p.name }}</strong> ({{ p.age }}/{{ p.gender[0] }}) —
+                  <span class="badge bg-primary">{{ p.coach }} / Seat {{ p.seat_number }}</span>
+                  <span class="text-muted">({{ p.berth_type }})</span>
+                </div>
+                {% endfor %}
+              </td>
+              <td>
+                <div class="fw-700">₹{{ b.final_amount }}</div>
+                <div class="small text-muted">{{ b.payment_method }}</div>
+                {% if b.payment_txn_id %}<div class="mono fs-070">{{ b.payment_txn_id }}</div>{% endif %}
+                {% if b.payment_status == 'PAID' %}<span class="badge-paid">PAID</span>
+                {% elif b.payment_status == 'REFUNDED' %}<span class="badge-refunded">REFUNDED ₹{{ b.refund_amount or 0 }}</span>
+                {% else %}<span class="badge-pending">{{ b.payment_status }}</span>{% endif %}
+              </td>
+              <td>
+                {% if b.booking_status == 'CONFIRMED' %}<span class="badge-cnf">CONFIRMED</span>
+                {% elif b.booking_status == 'CANCELLED' %}<span class="badge-cancelled">CANCELLED</span>
+                {% else %}<span class="badge-wl">{{ b.booking_status }}</span>{% endif %}
+                <div class="small text-muted mt-1">{{ b.booked_at.strftime('%d %b %H:%M') if b.booked_at }}</div>
+              </td>
+              <td>
+                <a href="{{ url_for('booking.download_ticket', booking_id=b.id) }}" class="btn btn-sm btn-primary-rail" title="Download ERS PDF">
+                  <i class="bi bi-file-earmark-pdf"></i>
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <h5 class="text-navy">No Reservations</h5>
+        <p class="text-muted">No bookings have been made yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

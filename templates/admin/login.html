@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import railease_crest, railease_preloader %}
+{% block title %}Railway Staff Console Login – RailEase{% endblock %}
+
+{% block preloader %}
+{% if not get_flashed_messages() %}
+{{ railease_preloader('Operations & Control Console', 950, 'shield') }}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-pro-shell fade-up">
+
+    <!-- Left Staff Security Brand Panel -->
+    <div class="auth-brand-panel">
+      <div class="auth-brand-orb"></div>
+      <div class="auth-brand-content">
+        {{ railease_crest('shield', 'auth-crest-svg', true) }}
+        <div class="auth-brand-title">Operations <span>Console</span></div>
+        <p class="small mb-0 text-auth-lead">
+          Restricted portal for authorized Railway Controllers and Station Masters.
+        </p>
+
+        <ul class="auth-perk-list">
+          <li><span class="auth-perk-icon"><i class="bi bi-train-front-fill"></i></span> Fleet scheduling, timetable &amp; class fare control</li>
+          <li><span class="auth-perk-icon"><i class="bi bi-clipboard-data-fill"></i></span> Live PNR &amp; passenger manifest master audit</li>
+          <li><span class="auth-perk-icon"><i class="bi bi-graph-up-arrow"></i></span> UPI revenue &amp; AI demand forecasting insights</li>
+          <li><span class="auth-perk-icon"><i class="bi bi-headset"></i></span> AI-prioritized RailMadad triage &amp; draft replies</li>
+        </ul>
+      </div>
+
+      <div class="small text-auth-foot-admin">
+        <div>Demo Controller: <code>admin</code> / <code>admin123</code></div>
+        <div>Station Master: <code>stationmaster</code> / <code>master123</code></div>
+      </div>
+    </div>
+
+    <!-- Right Admin Login Panel -->
+    <div class="auth-form-panel">
+      <div class="mb-3">
+        <span class="badge bg-warning text-dark fw-700 px-3 py-2 rounded-pill">
+          <i class="bi bi-shield-lock-fill me-1"></i> Authorized Staff Only
+        </span>
+      </div>
+
+      <h3 class="fw-800 text-navy mb-1">Railway Control Login</h3>
+      <p class="text-muted small mb-4">Sign in to manage fleet operations, passenger manifests, and grievances.</p>
+
+      <form method="POST" action="{{ url_for('auth.admin_login') }}" id="auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="admin-username" class="form-label small fw-700 text-navy">Staff Username</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+            <input type="text" class="form-control" id="admin-username" name="username" placeholder="Enter admin username" required>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="admin-password" class="form-label small fw-700 text-navy">Password</label>
+          <div class="password-wrap">
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input type="password" class="form-control pe-5" id="admin-password" name="password" placeholder="Enter password" required>
+            </div>
+            <button type="button" class="toggle-password-btn" data-target="admin-password" aria-label="Show password">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="captcha-answer" class="form-label small fw-700 text-navy mb-0"><i class="bi bi-shield-check text-orange me-1"></i>Security Captcha</label>
+            <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none fw-700" id="refresh-captcha-btn">
+              <i class="bi bi-arrow-clockwise"></i> New Code
+            </button>
+          </div>
+          <div class="captcha-inline-row">
+            <div class="captcha-box" id="captcha-question">{{ captcha_question }}</div>
+            <input type="text" class="form-control" id="captcha-answer" name="captcha_answer" placeholder="Answer" required autocomplete="off">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary-rail w-100 py-2 fs-6 mb-3">
+          <i class="bi bi-shield-check me-1"></i> Access Control Console
+        </button>
+
+        <div class="text-center small text-muted pt-2 border-top">
+          Looking for passenger booking? <a href="{{ url_for('auth.login') }}" class="text-orange fw-700">Passenger Login →</a>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

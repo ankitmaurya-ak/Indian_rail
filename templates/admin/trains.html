@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Fleet Management – RailEase Admin{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h2 class="section-title mb-0"><i class="bi bi-train-front me-2"></i>Fleet &amp; Schedule Management</h2>
+    <button type="button" class="btn btn-orange" data-bs-toggle="modal" data-bs-target="#addTrainModal">
+      <i class="bi bi-plus-circle me-1"></i>Add New Express Train
+    </button>
+  </div>
+
+  <div class="card-rail">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-rail mb-0">
+          <thead>
+            <tr>
+              <th>Train No.</th>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Route &amp; Stops</th>
+              <th>Runs On</th>
+              <th>Classes &amp; Base Fares</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in trains %}
+            <tr>
+              <td><span class="train-number fs-080">{{ t.number }}</span></td>
+              <td class="fw-600">{{ t.name }}</td>
+              <td><span class="train-type-badge">{{ t.train_type }}</span></td>
+              <td class="small">
+                {% if t.stops %}
+                  {% for stop in t.stops %}
+                    <span>{{ stop.station.code }}</span>{% if not loop.last %} → {% endif %}
+                  {% endfor %}
+                  <div class="text-muted">{{ t.stops[0].departure_time or t.stops[0].arrival_time }} – {{ t.stops[-1].arrival_time or t.stops[-1].departure_time }}</div>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td class="small">{{ t.runs_on }}</td>
+              <td class="small">
+                {% for c in t.classes %}
+                <span class="badge bg-secondary me-1 mb-1">{{ c.class_type }}: ₹{{ c.base_fare|int }} + ₹{{ c.fare_per_km }}/km</span>
+                {% endfor %}
+              </td>
+              <td>
+                {% if t.is_active %}
+                  <span class="badge-cnf">Active</span>
+                {% else %}
+                  <span class="badge-cancelled">Cancelled</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="{{ url_for('admin.edit_train', train_id=t.id) }}" class="btn btn-sm btn-primary-rail" title="Modify Timetable & Fares">
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <form method="POST" action="{{ url_for('admin.toggle_train', train_id=t.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm {{ 'btn-warning' if t.is_active else 'btn-success-rail' }}" title="{{ 'Mark Cancelled / Inactive' if t.is_active else 'Activate Train' }}">
+                      <i class="bi bi-{{ 'pause-circle' if t.is_active else 'check-circle' }}"></i>
+                    </button>
+                  </form>
+                  <form method="POST" action="{{ url_for('admin.delete_train', train_id=t.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="btn btn-sm btn-danger-rail confirm-submit-btn" title="Remove Train"
+                            data-confirm-msg="Remove Train {{ t.number }} ({{ t.name }}) permanently? Trains with active bookings cannot be deleted.">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Train Modal -->
+<div class="modal fade modal-rail" id="addTrainModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-plus-circle me-1"></i>Add New Train</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.add_train') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="add-train-number" class="form-label fw-600">Train Number</label>
+              <input type="text" id="add-train-number" class="form-control" name="number" placeholder="e.g. 12302" required>
+            </div>
+            <div class="col-md-4">
+              <label for="add-train-name" class="form-label fw-600">Train Name</label>
+              <input type="text" id="add-train-name" class="form-control" name="name" placeholder="e.g. Rajdhani Express" required>
+            </div>
+            <div class="col-md-4">
+              <label for="add-train-type" class="form-label fw-600">Train Type</label>
+              <select id="add-train-type" class="form-select" name="train_type" required>
+                <option value="Superfast">Superfast</option>
+                <option value="Express">Express</option>
+                <option value="Rajdhani">Rajdhani</option>
+                <option value="Shatabdi">Shatabdi</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="add-runs-on" class="form-label fw-600">Runs On</label>
+              <input type="text" id="add-runs-on" class="form-control" name="runs_on" placeholder="e.g. Daily or Mon,Wed,Fri" value="Daily">
+            </div>
+            <div class="col-md-6">
+              <label for="add-source-station" class="form-label fw-600">Source → Destination</label>
+              <div class="input-group">
+                <select id="add-source-station" class="form-select" name="source_station" aria-label="Source station" required>
+                  <option value="">Source</option>
+                  {% for s in stations %}
+                  <option value="{{ s.code }}">{{ s.code }} - {{ s.name }}</option>
+                  {% endfor %}
+                </select>
+                <span class="input-group-text">→</span>
+                <select id="add-dest-station" class="form-select" name="dest_station" aria-label="Destination station" required>
+                  <option value="">Destination</option>
+                  {% for s in stations %}
+                  <option value="{{ s.code }}">{{ s.code }} - {{ s.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label for="add-dep-time" class="form-label fw-600">Departure Time</label>
+              <input type="time" id="add-dep-time" class="form-control" name="dep_time" required>
+            </div>
+            <div class="col-md-4">
+              <label for="add-arr-time" class="form-label fw-600">Arrival Time</label>
+              <input type="time" id="add-arr-time" class="form-control" name="arr_time" required>
+            </div>
+            <div class="col-md-4">
+              <label for="add-distance" class="form-label fw-600">Distance (km)</label>
+              <input type="number" id="add-distance" class="form-control" name="distance" placeholder="km" min="10" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Available Classes (select all that apply)</label>
+              <div class="d-flex gap-3 flex-wrap">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="classes" value="SL" id="cls_sl" checked>
+                  <label class="form-check-label" for="cls_sl">Sleeper (SL)</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="classes" value="3A" id="cls_3a" checked>
+                  <label class="form-check-label" for="cls_3a">AC 3 Tier (3A)</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="classes" value="2A" id="cls_2a" checked>
+                  <label class="form-check-label" for="cls_2a">AC 2 Tier (2A)</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="classes" value="1A" id="cls_1a">
+                  <label class="form-check-label" for="cls_1a">AC 1st Class (1A)</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-rail" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-orange"><i class="bi bi-plus-circle me-1"></i>Add Train</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

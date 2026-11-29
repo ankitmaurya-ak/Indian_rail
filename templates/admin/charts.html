@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Chart Preparation & Audit – RailEase Admin{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="section-title mb-1"><i class="bi bi-journal-check me-2"></i>Final Chart Preparation &amp; Operations Audit</h2>
+      <p class="text-muted small mb-0">Finalize train charts to lock bookings, assign RAC Side Lower berths, promote waitlists, and auto-refund unconfirmed WL PNRs (₹0 clerkage).</p>
+    </div>
+    <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-sm btn-outline-rail">
+      <i class="bi bi-arrow-left me-1"></i>Back to Console
+    </a>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <!-- Prepare Chart Form -->
+    <div class="col-lg-5">
+      <div class="card-rail h-100">
+        <div class="card-header-rail"><i class="bi bi-lock-fill me-1"></i> Prepare Train Departure Chart</div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('admin.admin_charts') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+              <label for="chart-train-id" class="form-label fw-600">Select Active Express Train</label>
+              <select id="chart-train-id" name="train_id" class="form-select" required>
+                <option value="">— Choose Train —</option>
+                {% for tr in trains %}
+                <option value="{{ tr.id }}">{{ tr.number }} — {{ tr.name }} ({{ tr.train_type }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="chart-travel-date" class="form-label fw-600">Departure Date</label>
+              <input type="date" id="chart-travel-date" name="travel_date" class="form-control" value="{{ today }}" required>
+            </div>
+            <div class="alert alert-warning py-2 px-3 small">
+              <i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Controller Notice:</strong> Preparing the final chart stops new ticket sales for that train &amp; date, converts remaining RAC seats to Side Lower shared berths, and automatically cancels + refunds leftover Waitlist PNRs in full.
+            </div>
+            <button type="submit" class="btn btn-orange w-100" data-confirm="Finalize reservation chart for this train and departure date? Unconfirmed Waitlist tickets will be auto-refunded in full.">
+              <i class="bi bi-check2-circle me-1"></i>Finalize Chart &amp; Run RAC/WL Settlement
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prepared Charts History -->
+    <div class="col-lg-7">
+      <div class="card-rail h-100">
+        <div class="card-header-rail"><i class="bi bi-check2-square me-1"></i> Prepared Charts Registry ({{ charts|length }})</div>
+        <div class="card-body p-0">
+          {% if charts|length > 0 %}
+          <div class="table-responsive">
+            <table class="table table-rail mb-0 small">
+              <thead>
+                <tr>
+                  <th>Train</th>
+                  <th>Date</th>
+                  <th>Promoted CNF</th>
+                  <th>RAC Side Lower</th>
+                  <th>WL Full-Refund</th>
+                  <th>Prepared By</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in charts %}
+                <tr>
+                  <td><span class="mono fw-700 text-navy">{{ c.train.number }}</span> {{ c.train.name }}</td>
+                  <td class="mono">{{ c.travel_date }}</td>
+                  <td><span class="badge-cnf">{{ c.promoted_count }}</span></td>
+                  <td><span class="badge bg-warning text-dark">{{ c.rac_assigned_count }}</span></td>
+                  <td><span class="badge bg-info text-dark">{{ c.wl_refunded_count }}</span></td>
+                  <td class="text-muted">{{ c.prepared_by }}<br><span class="fs-070">{{ c.prepared_at.strftime('%Y-%m-%d %H:%M') }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="p-4 text-center text-muted small">
+            <i class="bi bi-journal-x fs-3 d-block mb-2"></i>
+            No final charts have been prepared yet.
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live 7-Minute Seat Holds + Admin Audit Log -->
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-hourglass-split me-1"></i> Active Checkout Seat Holds ({{ active_holds|length }})</div>
+        <div class="card-body p-0">
+          {% if active_holds|length > 0 %}
+          <div class="table-responsive">
+            <table class="table table-rail mb-0 small">
+              <thead>
+                <tr>
+                  <th>Train</th>
+                  <th>Date</th>
+                  <th>Class</th>
+                  <th>Pax Held</th>
+                  <th>Expires (UTC)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for h in active_holds %}
+                <tr>
+                  <td class="mono fw-700">{{ h.train_id }}</td>
+                  <td class="mono">{{ h.travel_date }}</td>
+                  <td><span class="badge bg-secondary">{{ h.class_type }}</span></td>
+                  <td class="fw-700 text-orange">{{ h.num_seats }}</td>
+                  <td class="mono text-muted">{{ h.expires_at.strftime('%H:%M:%S') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="p-4 text-center text-muted small">
+            No active temporary seat holds right now.
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-shield-lock me-1"></i> Controller Audit Trail (Latest {{ audit_logs|length }})</div>
+        <div class="card-body p-0">
+          {% if audit_logs|length > 0 %}
+          <div class="table-responsive">
+            <table class="table table-rail mb-0 small">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Admin</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for log in audit_logs %}
+                <tr>
+                  <td class="mono text-muted">{{ log.created_at.strftime('%m-%d %H:%M') }}</td>
+                  <td class="fw-700 text-navy">{{ log.admin_username }}</td>
+                  <td><span class="badge bg-navy">{{ log.action }}</span></td>
+                  <td class="fw-600">{{ log.target }}</td>
+                  <td class="text-muted">{{ log.details or '—' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="p-4 text-center text-muted small">
+            No controller operations logged yet.
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}Search Trains – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="section-title mb-0"><i class="bi bi-search me-2"></i>Search &amp; Book Trains</h2>
+    <button type="button" class="btn btn-sm btn-outline-rail js-open-rail-chat">
+      <i class="bi bi-stars text-orange me-1"></i>Try AI Natural-Language Search
+    </button>
+  </div>
+
+  <div id="stations-data" hidden>
+    {% for s in stations %}<span data-code="{{ s.code }}" data-name="{{ s.name }}" data-zone="{{ s.zone }}"></span>{%
+    endfor %}
+  </div>
+
+  <div class="search-box mb-4">
+    <form action="{{ url_for('booking.search_trains') }}" method="GET">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3 station-autocomplete">
+          <label class="form-label" for="from_station_input"><i class="bi bi-geo-alt-fill text-navy me-1"></i>From
+            Station</label>
+          <input type="hidden" name="from_station" id="from_station" value="{{ from_code or '' }}">
+          <input type="text" class="station-search-input" id="from_station_input"
+            placeholder="Type city or code (e.g. Patna, PNBE)" value="{{ from_display or '' }}" autocomplete="off"
+            required>
+          <div class="station-dropdown" role="listbox"></div>
+        </div>
+        <div class="col-md-1 text-center d-none d-md-block pb-1">
+          <button type="button" class="swap-circle-btn" id="swap-stations-btn" title="Swap Stations"
+            aria-label="Swap origin and destination stations"><i class="bi bi-arrow-left-right"></i></button>
+        </div>
+        <div class="col-md-3 station-autocomplete">
+          <label class="form-label" for="to_station_input"><i class="bi bi-geo-alt text-orange me-1"></i>To
+            Station</label>
+          <input type="hidden" name="to_station" id="to_station" value="{{ to_code or '' }}">
+          <input type="text" class="station-search-input" id="to_station_input"
+            placeholder="Type city or code (e.g. Varanasi, BSB)" value="{{ to_display or '' }}" autocomplete="off"
+            required>
+          <div class="station-dropdown" role="listbox"></div>
+        </div>
+        <div class="col-md-3">
+          <label for="search-travel-date" class="form-label"><i class="bi bi-calendar-event me-1"></i>Travel
+            Date</label>
+          <input type="date" id="search-travel-date" class="form-control" name="travel_date"
+            value="{{ travel_date or today }}" required min="{{ today }}">
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-orange w-100 btn-search-h46"><i
+              class="bi bi-search me-1"></i>Search</button>
+        </div>
+      </div>
+      <div class="mt-3 pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <label for="search-quota" class="form-label mb-0 small fw-700 text-navy"><i
+              class="bi bi-tags-fill text-orange me-1"></i>Booking Quota:</label>
+          <select name="quota" id="search-quota" class="form-select form-select-sm fw-600 quota-select-search">
+            <option value="GN" {{ 'selected' if quota=='GN' or not quota }}>General (GN)</option>
+            <option value="TQ" {{ 'selected' if quota=='TQ' }}>Tatkal (TQ)</option>
+            <option value="LD" {{ 'selected' if quota=='LD' }}>Ladies (LD)</option>
+            <option value="SS" {{ 'selected' if quota=='SS' }}>Senior Citizen (SS)</option>
+          </select>
+        </div>
+        <span class="small text-muted">
+          <i class="bi bi-info-circle me-1"></i>Tatkal adds regulated surcharge; Ladies &amp; Senior Citizen enforce
+          IRCTC eligibility at checkout.
+        </span>
+      </div>
+    </form>
+  </div>
+
+  <!-- Results -->
+  {% if trains is defined and trains|length > 0 %}
+  <div class="search-toolbar">
+    <div>
+      <h5 class="text-navy fw-800 mb-0">
+        <i class="bi bi-train-front me-1 text-orange"></i>{{ trains|length }} Train{{ 's' if trains|length > 1 }} Found
+        <span class="text-muted fw-600 fs-6 ms-1">— {{ from_station_name }} ({{ from_code }}) → {{ to_station_name }}
+          ({{ to_code }})</span>
+        <span class="badge bg-navy ms-2 fs-075">{{ quota_label or 'General (GN)' }}</span>
+      </h5>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      {% if prev_date %}
+      <a href="{{ url_for('booking.search_trains', from_station=from_code, to_station=to_code, travel_date=prev_date, class_type=preferred_class, quota=quota) }}"
+        class="btn btn-sm btn-outline-rail">
+        <i class="bi bi-chevron-left"></i> Prev Day
+      </a>
+      {% endif %}
+      <span class="badge bg-light text-navy border px-3 py-2 mono">{{ travel_date }}</span>
+      {% if next_date %}
+      <a href="{{ url_for('booking.search_trains', from_station=from_code, to_station=to_code, travel_date=next_date, class_type=preferred_class, quota=quota) }}"
+        class="btn btn-sm btn-outline-rail">
+        Next Day <i class="bi bi-chevron-right"></i>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="search-filter-pills mb-3">
+    <button type="button" class="search-filter-pill active" data-filter="all">All Trains ({{ trains|length }})</button>
+    <button type="button" class="search-filter-pill" data-filter="premium">Rajdhani / Shatabdi</button>
+    <button type="button" class="search-filter-pill" data-filter="superfast">Superfast Express</button>
+    <button type="button" class="search-filter-pill" data-filter="ac">AC Classes</button>
+    <button type="button" class="search-filter-pill" data-filter="avail">Confirmed Seats Only</button>
+  </div>
+
+  {% for t in trains %}
+  {% set has_avail = t.classes|selectattr('mode', 'equalto', 'CONFIRMED')|list|length > 0 %}
+  {% set has_ac = t.classes|selectattr('class_type', 'in', ['3A', '2A', '1A'])|list|length > 0 %}
+  <div class="train-card" data-train-type="{{ t.train.train_type }}"
+    data-has-avail="{{ 'true' if has_avail else 'false' }}" data-has-ac="{{ 'true' if has_ac else 'false' }}">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="train-number">{{ t.train.number }}</span>
+        <span class="train-name">{{ t.train.name }}</span>
+        <span class="train-type-badge">{{ t.train.train_type }}</span>
+        <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ t.train.runs_on }}</span>
+        {% if t.charted %}
+        <span class="badge bg-secondary">CHART PREPARED</span>
+        {% endif %}
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary toggle-route-btn"
+        data-target="route-{{ t.train.id }}">
+        <i class="bi bi-signpost-split me-1"></i>View Route
+      </button>
+    </div>
+
+    <div class="station-info">
+      <div>
+        <div class="time">{{ t.dep_time }}</div>
+        <div class="stn-code">{{ from_station_name }} ({{ from_code }})</div>
+      </div>
+      <div class="duration-line">
+        <span class="dur-text">{{ t.duration }} • {{ t.distance }} km</span>
+      </div>
+      <div class="text-md-end">
+        <div class="time">{{ t.arr_time }}</div>
+        <div class="stn-code">{{ to_station_name }} ({{ to_code }})</div>
+      </div>
+    </div>
+
+    <div class="class-fare-grid">
+      {% for c in t.classes %}
+      <form action="{{ url_for('booking.booking_form') }}" method="POST" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="train_id" value="{{ t.train.id }}">
+        <input type="hidden" name="from_station" value="{{ from_code }}">
+        <input type="hidden" name="to_station" value="{{ to_code }}">
+        <input type="hidden" name="travel_date" value="{{ travel_date }}">
+        <input type="hidden" name="class_type" value="{{ c.class_type }}">
+        <input type="hidden" name="quota" value="{{ quota or 'GN' }}">
+        <button type="submit"
+          class="class-fare-item w-100 {{ 'selected' if preferred_class == c.class_type }} {{ 'opacity-50' if c.mode in ['FULL', 'CHARTED'] }}"
+          {{ 'disabled' if c.mode in ['FULL', 'CHARTED' ] }}>
+          <div class="class-name">{{ c.class_type }}</div>
+          <div class="class-fare">₹{{ c.fare }}</div>
+          <div
+            class="class-avail {{ 'sold-out' if c.mode in ['FULL', 'CHARTED'] else ('text-warning' if c.mode in ['RAC', 'WL'] else '') }}">
+            {{ c.label }}
+          </div>
+          {% if c.mode in ['RAC', 'WL'] %}
+          <div class="small fw-700 text-{{ c.ai_prob.badge }} fs-2xs">
+            🤖 {{ c.ai_prob.probability }}% {{ c.ai_prob.label }}
+          </div>
+          {% elif c.mode == 'CONFIRMED' %}
+          <div class="small text-muted mt-1 fs-2xs">Tap to Book →</div>
+          {% elif c.mode == 'CHARTED' %}
+          <div class="small text-danger mt-1 fs-2xs">Booking Closed</div>
+          {% endif %}
+        </button>
+      </form>
+      {% endfor %}
+    </div>
+
+    <div class="route-drawer" id="route-{{ t.train.id }}">
+      <div class="small fw-700 text-navy mb-2"><i class="bi bi-geo-alt me-1"></i>Complete Train Route &amp; Halts</div>
+      <div class="route-stops-track">
+        {% for stop in t.train.stops %}
+        <div class="route-stop-node {{ 'highlight' if stop.station.code in [from_code, to_code] }}">
+          <div class="fw-800 text-navy">{{ stop.station.code }} <span class="fw-600 text-muted">{{ stop.station.name
+              }}</span></div>
+          <div class="mono text-muted fs-072">
+            {{ stop.arrival_time or 'Start' }} / {{ stop.departure_time or 'End' }} • {{ stop.distance_from_source }} km
+            (Day {{ stop.day }})
+          </div>
+        </div>
+        {% if not loop.last %}<i class="bi bi-arrow-right text-muted"></i>{% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% elif connecting_routes is defined and connecting_routes|length > 0 %}
+  <div class="card-rail mb-4">
+    <div class="card-header-rail">
+      <i class="bi bi-stars text-warning me-1"></i> AI Smart Connecting Routes ({{ from_code }} → {{ to_code }})
+    </div>
+    <div class="card-body">
+      <p class="small text-muted mb-3">No direct train operates between these stations on {{ travel_date }}, so our AI
+        Route Finder discovered these 1-stop connecting options:</p>
+      <div class="row g-3">
+        {% for cr in connecting_routes %}
+        <div class="col-md-4">
+          <div class="p-3 rounded border bg-light h-100">
+            <div class="badge bg-navy mb-2">Via {{ cr.hub_station.name }} ({{ cr.hub_station.code }})</div>
+            <div class="small fw-700 text-navy">Leg 1: {{ cr.train1.number }} {{ cr.train1.name }}</div>
+            <div class="small text-muted mb-2">{{ from_code }} ({{ cr.orig_dep }}) → {{ cr.hub_station.code }} ({{
+              cr.hub_arr }})</div>
+            <div class="small fw-700 text-navy">Leg 2: {{ cr.train2.number }} {{ cr.train2.name }}</div>
+            <div class="small text-muted mb-3">{{ cr.hub_station.code }} ({{ cr.hub_dep }}) → {{ to_code }} ({{
+              cr.dest_arr }})</div>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('booking.search_trains', from_station=from_code, to_station=cr.hub_station.code, travel_date=travel_date, quota=quota) }}"
+                class="btn btn-sm btn-primary-rail flex-fill">Book Leg 1</a>
+              <a href="{{ url_for('booking.search_trains', from_station=cr.hub_station.code, to_station=to_code, travel_date=travel_date, quota=quota) }}"
+                class="btn btn-sm btn-orange flex-fill">Book Leg 2</a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% elif searched and not live_external_trains %}
+  <div class="empty-state">
+    <div class="empty-icon">🔍</div>
+    <h5 class="text-navy">No Direct or Connecting Trains Found</h5>
+    <p class="text-muted">No scheduled trains run between these stations on {{ travel_date }}. Try another date or
+      station pair.</p>
+  </div>
+  {% endif %}
+
+  {% if searched and live_external_trains is defined and live_external_trains|length > 0 %}
+  <div class="mt-4">
+    <div class="search-toolbar">
+      <div>
+        <h5 class="text-navy fw-800 mb-0">
+          <i class="bi bi-broadcast text-orange me-1"></i>Live IRCTC Network Trains ({{ from_code }} → {{ to_code }})
+          <span class="badge bg-success ms-2 fs-075">{{ live_external_trains|length }} Live Trains</span>
+        </h5>
+      </div>
+      <span class="small text-muted">Click any class card below to select seats &amp; book E-Ticket</span>
+    </div>
+
+    {% for lt in live_external_trains %}
+    <div class="train-card" data-train-type="{{ lt.train_type or 'Express' }}" data-has-avail="true" data-has-ac="true">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="train-number">{{ lt.number }}</span>
+          <span class="train-name">{{ lt.name }}</span>
+          <span class="train-type-badge">{{ lt.train_type or 'Express' }}</span>
+          <span class="badge bg-info text-dark">Live IRCTC</span>
+          <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ lt.runs_on }}</span>
+        </div>
+        <a href="{{ url_for('booking.train_schedule', train_no=lt.number) }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-signpost-split me-1"></i>View Halts
+        </a>
+      </div>
+
+      <div class="station-info">
+        <div>
+          <div class="time">{{ lt.dep_time }}</div>
+          <div class="stn-code">{{ from_station_name or (lt.from_code or from_code) }} ({{ lt.from_code or from_code }})</div>
+        </div>
+        <div class="duration-line">
+          <span class="dur-text">{{ lt.duration }} • ~{{ lt.est_distance }} km</span>
+        </div>
+        <div class="text-md-end">
+          <div class="time">{{ lt.arr_time }}</div>
+          <div class="stn-code">{{ to_station_name or (lt.to_code or to_code) }} ({{ lt.to_code or to_code }})</div>
+        </div>
+      </div>
+
+      <div class="class-fare-grid">
+        {% for c in lt.classes %}
+        <form action="{{ url_for('booking.book_live_train') }}" method="POST" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="train_number" value="{{ lt.number }}">
+          <input type="hidden" name="train_name" value="{{ lt.name }}">
+          <input type="hidden" name="runs_on" value="{{ lt.runs_on }}">
+          <input type="hidden" name="from_station" value="{{ from_code }}">
+          <input type="hidden" name="to_station" value="{{ to_code }}">
+          <input type="hidden" name="dep_time" value="{{ lt.dep_time }}">
+          <input type="hidden" name="arr_time" value="{{ lt.arr_time }}">
+          <input type="hidden" name="est_distance" value="{{ lt.est_distance }}">
+          <input type="hidden" name="travel_date" value="{{ travel_date }}">
+          <input type="hidden" name="class_type" value="{{ c.class_type }}">
+          <input type="hidden" name="quota" value="{{ quota or 'GN' }}">
+          <button type="submit"
+            class="class-fare-item w-100 {{ 'selected' if preferred_class == c.class_type }} {{ 'opacity-50' if c.mode in ['FULL', 'CHARTED'] }}"
+            {{ 'disabled' if c.mode in ['FULL', 'CHARTED'] }}>
+            <div class="class-name">{{ c.class_type }}</div>
+            <div class="class-fare">₹{{ c.fare }}</div>
+            <div class="class-avail {{ 'sold-out' if c.mode in ['FULL', 'CHARTED'] else ('text-warning' if c.mode in ['RAC', 'WL'] else '') }}">
+              {{ c.label }}
+            </div>
+            {% if c.mode == 'CONFIRMED' %}
+            <div class="small text-muted mt-1 fs-2xs">Tap to Book →</div>
+            {% endif %}
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif searched and live_api_enabled and live_api_error %}
+  <div class="alert alert-light border small text-muted mt-3 mb-0">
+    <i class="bi bi-cloud-slash me-1"></i>Live IRCTC feed note: {{ live_api_error }} — showing RailEase local schedule.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

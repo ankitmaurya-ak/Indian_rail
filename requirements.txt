@@ -1,0 +1,12 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+Flask-Limiter==3.8.0
+Flask-Migrate==4.0.7
+Werkzeug==3.0.4
+qrcode[pil]==7.4.2
+reportlab==4.1.0
+Pillow==10.4.0
+python-barcode==0.15.1
+gunicorn==22.0.0

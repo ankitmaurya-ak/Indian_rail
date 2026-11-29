@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Revenue Dashboard – RailEase Admin{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <h2 class="section-title"><i class="bi bi-graph-up me-2"></i>Revenue &amp; Finance Dashboard</h2>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.total_bookings }}</div>
+        <div class="stat-label"><i class="bi bi-ticket-perforated me-1"></i>Total Tickets Sold</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card orange">
+        <div class="stat-value">₹{{ stats.total_revenue }}</div>
+        <div class="stat-label"><i class="bi bi-cash-stack me-1"></i>Net UPI Collections</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card green">
+        <div class="stat-value">{{ stats.confirmed_bookings }}</div>
+        <div class="stat-label"><i class="bi bi-check-circle me-1"></i>Confirmed Bookings</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card red">
+        <div class="stat-value">₹{{ stats.refunded_amount }}</div>
+        <div class="stat-label"><i class="bi bi-arrow-counterclockwise me-1"></i>Refunds Issued ({{ stats.cancelled_bookings }})</div>
+      </div>
+    </div>
+  </div>
+
+  {% if ai_insights %}
+  <div class="card-rail mb-4">
+    <div class="card-header-rail"><i class="bi bi-stars text-warning me-1"></i> AI Demand &amp; Revenue Forecast Insights</div>
+    <div class="card-body">
+      <div class="row g-3">
+        {% for ins in ai_insights %}
+        <div class="col-md-4">
+          <div class="alert alert-{{ ins.type }} mb-0 py-2 h-100">
+            <div class="fw-800 small">{{ ins.title }}</div>
+            <div class="small mt-1">{{ ins.detail }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-bar-chart me-1"></i> Active Revenue by Class</div>
+        <div class="card-body">
+          {% for cls, data in class_revenue.items() %}
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <span class="train-number fs-080">{{ cls }}</span>
+              <span class="text-muted small ms-2">{{ data.count }} bookings</span>
+            </div>
+            <strong class="text-orange">₹{{ data.revenue }}</strong>
+          </div>
+          <div class="progress mb-3 progress-thin">
+            <div class="progress-bar progress-bar-navy js-dynamic-width" role="progressbar" aria-label="{{ cls }} revenue share" aria-valuenow="{{ data.percent }}" aria-valuemin="0" aria-valuemax="100" data-width="{{ data.percent }}"></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-train-front me-1"></i> Top Trains by Revenue</div>
+        <div class="card-body">
+          {% for t in train_revenue %}
+          <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded bg-surface-soft">
+            <div>
+              <span class="train-number fs-075">{{ t.number }}</span>
+              <span class="fw-600 ms-1">{{ t.name }}</span>
+              <span class="text-muted small d-block">{{ t.count }} tickets</span>
+            </div>
+            <strong class="text-orange">₹{{ t.revenue }}</strong>
+          </div>
+          {% endfor %}
+          {% if not train_revenue %}
+          <p class="text-center text-muted py-3">No revenue data yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-rail mt-4">
+    <div class="card-header-rail"><i class="bi bi-people me-1"></i> Financial &amp; Passenger Statistics</div>
+    <div class="card-body">
+      <div class="row text-center">
+        <div class="col-md-3 col-6 mb-3">
+          <div class="fw-800 text-navy fs-150">₹{{ stats.gross_collections }}</div>
+          <div class="text-muted small">Gross UPI Collections</div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+          <div class="fw-800 text-navy fs-150">₹{{ stats.clerkage_retained }}</div>
+          <div class="text-muted small">Clerkage Fees Retained</div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+          <div class="fw-800 text-navy fs-150">{{ stats.total_passengers }}</div>
+          <div class="text-muted small">Total Passengers</div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+          <div class="fw-800 text-navy fs-150">₹{{ stats.avg_ticket }}</div>
+          <div class="text-muted small">Avg. Ticket Value</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

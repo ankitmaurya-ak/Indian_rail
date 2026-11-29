@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="booking-stepper">
+    <div class="step-item done"><span class="step-dot"><i class="bi bi-check"></i></span>Select Train</div>
+    <div class="step-divider done"></div>
+    <div class="step-item done"><span class="step-dot"><i class="bi bi-check"></i></span>Passenger Details</div>
+    <div class="step-divider done"></div>
+    <div class="step-item done"><span class="step-dot"><i class="bi bi-check"></i></span>UPI Checkout</div>
+    <div class="step-divider done"></div>
+    <div class="step-item done"><span class="step-dot"><i class="bi bi-check-lg"></i></span>E-Ticket Confirmed</div>
+  </div>
+
+  <!-- Success Banner -->
+  <div class="confirmation-banner">
+    <span class="check-icon">✅</span>
+    <h2 class="fw-800">Booking {{ booking.booking_status }}!</h2>
+    <p class="mb-2">Your ticket has been processed successfully. Official confirmation dispatched to your email &amp; mobile.</p>
+    <div class="pnr-display">{{ booking.pnr }}</div>
+    <p class="mt-2 small opacity-75">Authentic 10-Digit Indian Railways PNR • Ref: {{ booking.payment_txn_id }}</p>
+  </div>
+
+  <!-- Ticket Details -->
+  <div class="card-rail mb-4">
+    <div class="card-header-rail">
+      <i class="bi bi-train-front me-1"></i> {{ train.number }} — {{ train.name }}
+      <span class="float-end badge bg-success">{{ booking.booking_status }}</span>
+    </div>
+    <div class="card-body">
+      <div class="row align-items-center mb-3">
+        <div class="col-md-10">
+          <div class="row">
+            <div class="col-md-3">
+              <small class="text-muted">From</small>
+              <div class="fw-700 text-navy">{{ from_station.name }} ({{ from_station.code }})</div>
+            </div>
+            <div class="col-md-3">
+              <small class="text-muted">To</small>
+              <div class="fw-700 text-navy">{{ to_station.name }} ({{ to_station.code }})</div>
+            </div>
+            <div class="col-md-2">
+              <small class="text-muted">Date</small>
+              <div class="fw-700">{{ booking.travel_date }}</div>
+            </div>
+            <div class="col-md-2">
+              <small class="text-muted">Class</small>
+              <div class="fw-700 text-orange">{{ booking.class_type }}</div>
+            </div>
+            <div class="col-md-2">
+              <small class="text-muted">Amount Paid</small>
+              <div class="fw-800 text-orange fs-120">₹{{ booking.final_amount }}</div>
+              <small class="text-muted">{{ booking.payment_method }}</small>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-2 text-center mt-3 mt-md-0">
+          <img src="{{ pnr_qr }}" alt="PNR QR" class="qr-thumb-90">
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-rail mb-0">
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th>Passenger Name</th>
+              <th>Age</th>
+              <th>Gender</th>
+              <th>Coach / Queue</th>
+              <th>Berth No.</th>
+              <th>Berth Type</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in passengers %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td class="fw-600">{{ p.name }}</td>
+              <td>{{ p.age }}</td>
+              <td>{{ p.gender }}</td>
+              <td><span class="train-number fs-080">{{ p.coach }}</span></td>
+              <td class="fw-700">{{ p.seat_number }}</td>
+              <td>{{ p.berth_type }}</td>
+              <td><span class="{{ 'badge-cnf' if p.status == 'CNF' else 'badge-wl' }}">{{ p.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="text-center d-flex justify-content-center gap-2 flex-wrap">
+    <a href="{{ url_for('booking.download_ticket', booking_id=booking.id) }}" class="btn btn-orange btn-lg">
+      <i class="bi bi-file-earmark-pdf me-1"></i>Download Official ERS (PDF)
+    </a>
+    <button type="button" onclick="window.print()" class="btn btn-outline-rail btn-lg">
+      <i class="bi bi-printer me-1"></i>Print E-Ticket
+    </button>
+    <a href="{{ url_for('booking.my_bookings') }}" class="btn btn-primary-rail btn-lg">
+      <i class="bi bi-ticket-perforated me-1"></i>View My Bookings
+    </a>
+  </div>
+
+  <!-- Notification Info -->
+  <div class="card-rail mt-4">
+    <div class="card-header-rail"><i class="bi bi-bell-fill me-1"></i> Automated Confirmation Dispatch Log</div>
+    <div class="card-body">
+      <div class="d-flex justify-content-between flex-wrap mb-2">
+        <span><i class="bi bi-envelope-check text-success me-1"></i>Email: <strong>{{ notification.email }}</strong></span>
+        <span><i class="bi bi-phone text-success me-1"></i>SMS: <strong>{{ notification.mobile }}</strong></span>
+        <span class="badge-paid">{{ notification.status }}</span>
+      </div>
+      <pre class="p-3 rounded bg-light border small mb-0 pre-notification">{{ notification.body }}</pre>
+    </div>
+  </div>
+</div>
+{% endblock %}

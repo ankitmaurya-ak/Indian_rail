@@ -1,0 +1,230 @@
+{% from "_macros.html" import railease_crest %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}RailEase – Indian Railways{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  {% block preloader %}{% endblock %}
+
+  <!-- ═══ Navbar (Responsive XL Expand to Prevent Clipping) ═══ -->
+  <nav class="navbar navbar-expand-xl navbar-rail">
+    <div class="container-fluid px-lg-4">
+      <a class="navbar-brand" href="{{ url_for('admin.admin_dashboard') if is_admin else url_for('booking.index') }}">
+        {{ railease_crest('shield' if is_admin else 'train', 'brand-logo-nav', false) }}
+        <span>Rail<span class="text-orange">Ease</span></span>
+        {% if is_admin %}
+        <span class="badge bg-warning text-dark ms-1 fs-badge-admin">ADMIN</span>
+        {% else %}
+        <span class="live-pill d-none d-xxl-inline-flex ms-2"><span class="live-dot"></span>24×7 Live</span>
+        {% endif %}
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle Navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto">
+          {% if is_admin %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.admin_dashboard') }}"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.admin_trains') }}"><i class="bi bi-train-front me-1"></i>Fleet &amp; Schedules</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.admin_reservations') }}"><i class="bi bi-clipboard-data me-1"></i>Reservations</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.admin_revenue') }}"><i class="bi bi-graph-up me-1"></i>Revenue</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.admin_charts') }}"><i class="bi bi-journal-check me-1"></i>Charts</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.admin_grievances') }}"><i class="bi bi-headset me-1"></i>RailMadad</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('booking.index') }}"><i class="bi bi-house-fill me-1"></i>Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('booking.search_trains') }}"><i class="bi bi-search me-1"></i>Book Train</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('booking.pnr_enquiry') }}"><i class="bi bi-upc-scan me-1"></i>PNR Status</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('booking.train_schedule') }}"><i class="bi bi-signpost-split me-1"></i>Timetable</a></li>
+            {% if current_user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('booking.my_bookings') }}"><i class="bi bi-ticket-perforated me-1"></i>My Bookings</a></li>
+            {% endif %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('grievance.grievance_portal') }}"><i class="bi bi-headset me-1"></i>RailMadad</a></li>
+            <li class="nav-item">
+              <button type="button" class="nav-link btn btn-link text-start js-open-rail-chat">
+                <i class="bi bi-stars text-orange me-1"></i>AI Assistant
+              </button>
+            </li>
+          {% endif %}
+        </ul>
+        <ul class="navbar-nav align-items-xl-center gap-1">
+          {% if current_user.is_authenticated %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                <i class="bi bi-person-circle me-1"></i>{{ current_user.full_name if current_user.full_name else current_user.username }}
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0">
+                {% if is_admin %}
+                <li><a class="dropdown-item" href="{{ url_for('admin.admin_dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Control Dashboard</a></li>
+                {% else %}
+                <li><a class="dropdown-item" href="{{ url_for('booking.my_bookings') }}"><i class="bi bi-ticket-perforated me-2"></i>My Bookings</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="bi bi-person-gear me-2"></i>My Profile</a></li>
+                {% endif %}
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+              </ul>
+            </li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.admin_login') }}"><i class="bi bi-shield-lock me-1"></i>Staff Portal</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a></li>
+            <li class="nav-item"><a class="nav-link btn-nav" href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus me-1"></i>Register</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══ Flash Messages ═══ -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container fade-up">
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' if category == 'warning' else 'info' }} alert-rail alert-dismissible fade show" role="alert">
+      <i class="bi bi-{{ 'check-circle-fill' if category == 'success' else 'exclamation-triangle-fill' if category in ['danger', 'warning'] else 'info-circle-fill' }} me-1"></i>
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- ═══ Main Content ═══ -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ═══ Global Styled Toast & Confirm Modal (Replaces native alert/confirm) ═══ -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3 toast-z" id="railease-toast-container"></div>
+
+  <div class="modal fade modal-rail" id="raileaseConfirmModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="confirmModalLabel">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg modal-rounded-18">
+        <div class="modal-header">
+          <h5 class="modal-title" id="confirmModalLabel"><i class="bi bi-exclamation-circle me-2"></i>Confirm Action</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body py-4">
+          <p class="mb-0 fw-600 text-navy" id="railease-confirm-message">Are you sure you want to continue?</p>
+        </div>
+        <div class="modal-footer border-0 bg-light">
+          <button type="button" class="btn btn-outline-rail btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger-rail btn-sm" id="railease-confirm-accept">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Enterprise Footer ═══ -->
+  <footer class="footer-rail">
+    <div class="container-xl">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            {{ railease_crest('train', 'brand-logo-nav', false) }}
+            <span class="fs-5 fw-800 text-white">Rail<span class="text-brand-orange">Ease</span></span>
+          </div>
+          <p class="small mb-3 text-footer-muted">
+            Indian Railways digital reservation &amp; operations portal. Book confirmed, RAC/WL express tickets, pay via UPI, and download official ERS slips.
+          </p>
+          <div class="d-flex gap-2 flex-wrap">
+            <span class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25">UPI Verified</span>
+            <span class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25">Helpline: 139</span>
+            <span class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25">RPF: 182</span>
+          </div>
+        </div>
+        <div class="col-lg-2 col-6">
+          <div class="footer-heading">Reservations</div>
+          <ul class="footer-list">
+            <li><a href="{{ url_for('booking.search_trains') }}">Book Train Tickets</a></li>
+            <li><a href="{{ url_for('booking.pnr_enquiry') }}">Live PNR Status</a></li>
+            <li><a href="{{ url_for('booking.train_schedule') }}">Train Timetable</a></li>
+            <li><a href="{{ url_for('booking.my_bookings') if current_user.is_authenticated and not is_admin else url_for('auth.login') }}">My Bookings</a></li>
+            <li><a href="{{ url_for('auth.profile') if current_user.is_authenticated and not is_admin else url_for('auth.forgot_password') }}">{{ 'My Profile' if current_user.is_authenticated and not is_admin else 'Reset Password' }}</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3 col-6">
+          <div class="footer-heading">Passenger Care</div>
+          <ul class="footer-list">
+            <li><a href="{{ url_for('grievance.grievance_portal') }}">RailMadad 24×7 Portal</a></li>
+            <li><a href="{{ url_for('grievance.grievance_portal') }}">Medical Assistance (139)</a></li>
+            <li><a href="{{ url_for('grievance.grievance_portal') }}">Women Safety (RPF 182)</a></li>
+            <li><a href="{{ url_for('grievance.grievance_portal') }}">UPI Refund Support</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <div class="footer-heading">Operations &amp; Security</div>
+          <ul class="footer-list">
+            <li><a href="{{ url_for('auth.admin_login') }}">Railway Staff Console</a></li>
+            <li><a href="{{ url_for('auth.register') }}">Create Passenger Account</a></li>
+            <li><span class="small text-white-50">CSRF &amp; Rate-Limit Protected</span></li>
+            <li><span class="small text-white-50">GPay • PhonePe • Paytm • BHIM</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 <strong>RailEase</strong> — Indian Railways Digital Reservation System</span>
+        <span>Flask Blueprints • AI Triage &amp; Route Assistant • Official ERS PDF</span>
+      </div>
+    </div>
+  </footer>
+
+  {% if not is_admin %}
+  <!-- ═══ Floating Multi-Turn RailEase AI Concierge Chatbot ═══ -->
+  <div class="rail-chat-widget" id="rail-chat-widget">
+    <div class="rail-chat-panel initial-hidden" id="rail-chat-panel" role="dialog" aria-labelledby="rail-chat-title">
+      <div class="rail-chat-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="rail-chat-avatar"><i class="bi bi-robot"></i></span>
+          <div>
+            <div class="fw-800 fs-080" id="rail-chat-title">RailEase AI Concierge</div>
+            <div class="fs-xxs op-85"><span class="live-dot me-1"></span>Multi-Turn Trains, PNR &amp; Rules</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-1">
+          <button type="button" class="btn btn-sm btn-link text-white text-decoration-none px-2 py-1 fs-072" id="rail-chat-clear" aria-label="Clear chat history">Clear</button>
+          <button type="button" class="btn-close btn-close-white fs-072" id="rail-chat-close" aria-label="Close AI chatbot"></button>
+        </div>
+      </div>
+
+      <div class="rail-chat-messages" id="rail-chat-messages"></div>
+
+      <div class="rail-chat-chips" id="rail-chat-chips">
+        <button type="button" class="rail-chat-chip" data-msg="AC train Delhi to Varanasi tomorrow">Delhi → Varanasi</button>
+        <button type="button" class="rail-chat-chip" data-msg="What are Tatkal & Senior quotas?">Quotas</button>
+        <button type="button" class="rail-chat-chip" data-msg="Cancellation & clerkage refund rules">Refund Rules</button>
+        <button type="button" class="rail-chat-chip" data-msg="Active promo coupons">Coupons</button>
+      </div>
+
+      <form class="rail-chat-footer" id="rail-chat-form">
+        <label for="rail-chat-input" class="visually-hidden">Ask RailEase AI Chatbot</label>
+        <input type="text" class="form-control form-control-sm" id="rail-chat-input" placeholder="Ask trains, 10-digit PNR, Tatkal, refunds..." autocomplete="off" maxlength="400">
+        <button type="submit" class="btn btn-orange btn-sm" id="rail-chat-send" aria-label="Send message">
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </form>
+    </div>
+
+    <button type="button" class="rail-chat-launcher" id="rail-chat-toggle" aria-label="Open RailEase AI Chatbot">
+      <i class="bi bi-stars"></i>
+      <span>Ask RailEase AI</span>
+    </button>
+  </div>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

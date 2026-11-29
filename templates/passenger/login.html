@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import railease_crest, railease_preloader %}
+{% block title %}Passenger Sign In – RailEase{% endblock %}
+
+{% block preloader %}
+{% if not get_flashed_messages() %}
+{{ railease_preloader('Passenger Reservation Portal', 950, 'train') }}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-pro-shell fade-up">
+
+    <!-- Left Animated Brand Showcase -->
+    <div class="auth-brand-panel">
+      <div class="auth-brand-orb"></div>
+      <div class="auth-brand-content">
+        {{ railease_crest('train', 'auth-crest-svg', true) }}
+        <div class="auth-brand-title">Welcome to Rail<span>Ease</span></div>
+        <p class="small mb-0 text-auth-lead">
+          Sign in to access instant train reservations, smart berth selection, UPI checkout, and live PNR tracking.
+        </p>
+
+        <ul class="auth-perk-list">
+          <li><span class="auth-perk-icon"><i class="bi bi-lightning-charge-fill"></i></span> Senior Citizen Lower-berth &amp; family bay clustering</li>
+          <li><span class="auth-perk-icon"><i class="bi bi-qr-code-scan"></i></span> Dynamic UPI QR &amp; Direct VPA instant verification</li>
+          <li><span class="auth-perk-icon"><i class="bi bi-file-earmark-pdf-fill"></i></span> 1-click official barcode ERS PDF ticket download</li>
+          <li><span class="auth-perk-icon"><i class="bi bi-headset"></i></span> AI-triaged 24×7 RailMadad support &amp; refunds</li>
+        </ul>
+      </div>
+
+      <div class="small text-auth-foot">
+        <i class="bi bi-shield-lock-fill text-warning me-1"></i> CSRF &amp; Rate-Limit Protected Auth
+      </div>
+    </div>
+
+    <!-- Right Clean Form Panel -->
+    <div class="auth-form-panel">
+      <div class="auth-mode-tabs">
+        <a href="{{ url_for('auth.login') }}" class="auth-mode-tab active">Sign In</a>
+        <a href="{{ url_for('auth.register') }}" class="auth-mode-tab">Create Account</a>
+      </div>
+
+      <h3 class="fw-800 text-navy mb-1">Passenger Sign In</h3>
+      <p class="text-muted small mb-4">Enter your credentials to book express tickets &amp; manage journeys.</p>
+
+      <form method="POST" action="{{ url_for('auth.login') }}" id="auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="login-username" class="form-label small fw-700 text-navy">Username</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input type="text" class="form-control" id="login-username" name="username" placeholder="Enter your username" required>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="login-password" class="form-label small fw-700 text-navy">Password</label>
+            <a href="{{ url_for('auth.forgot_password') }}" class="small fw-600 text-orange">Forgot Password?</a>
+          </div>
+          <div class="password-wrap">
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input type="password" class="form-control pe-5" id="login-password" name="password" placeholder="Enter your password" required>
+            </div>
+            <button type="button" class="toggle-password-btn" data-target="login-password" aria-label="Show password">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-4 mt-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="captcha-answer" class="form-label small fw-700 text-navy mb-0"><i class="bi bi-shield-check text-orange me-1"></i>Security Captcha</label>
+            <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none fw-700" id="refresh-captcha-btn">
+              <i class="bi bi-arrow-clockwise"></i> New Code
+            </button>
+          </div>
+          <div class="captcha-inline-row">
+            <div class="captcha-box" id="captcha-question">{{ captcha_question }}</div>
+            <input type="text" class="form-control" id="captcha-answer" name="captcha_answer" placeholder="Answer" required autocomplete="off">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-orange w-100 py-2 fs-6 mb-3">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to RailEase
+        </button>
+
+        <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+          <span>New passenger? <a href="{{ url_for('auth.register') }}" class="text-orange fw-700">Register free →</a></span>
+          <a href="{{ url_for('auth.admin_login') }}" class="text-muted"><i class="bi bi-shield-lock me-1"></i>Staff Login</a>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

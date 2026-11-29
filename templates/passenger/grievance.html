@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}RailMadad – Grievance Portal{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <h2 class="section-title"><i class="bi bi-headset me-2"></i>RailMadad – 24×7 AI-Triaged Passenger Grievance Portal</h2>
+
+  <div class="row mb-4 g-3">
+    <div class="col-md-2 col-6">
+      <div class="card-rail p-3 text-center h-100">
+        <div class="fs-175">🏥</div>
+        <h6 class="fw-700 text-navy small mt-1">Medical Emergency</h6>
+        <p class="text-muted small mb-0">Helpline: <strong class="text-orange">139</strong></p>
+      </div>
+    </div>
+    <div class="col-md-2 col-6">
+      <div class="card-rail p-3 text-center h-100">
+        <div class="fs-175">🧹</div>
+        <h6 class="fw-700 text-navy small mt-1">Housekeeping</h6>
+        <p class="text-muted small mb-0">Coach &amp; Bedroll</p>
+      </div>
+    </div>
+    <div class="col-md-2 col-6">
+      <div class="card-rail p-3 text-center h-100">
+        <div class="fs-175">💰</div>
+        <h6 class="fw-700 text-navy small mt-1">UPI Refund</h6>
+        <p class="text-muted small mb-0">Payment Inquiry</p>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card-rail p-3 text-center h-100">
+        <div class="fs-175">🍽️</div>
+        <h6 class="fw-700 text-navy small mt-1">Pantry Food Quality</h6>
+        <p class="text-muted small mb-0">Catering Support</p>
+      </div>
+    </div>
+    <div class="col-md-3 col-12">
+      <div class="card-rail p-3 text-center h-100">
+        <div class="fs-175">🛡️</div>
+        <h6 class="fw-700 text-navy small mt-1">Security / Women Safety</h6>
+        <p class="text-muted small mb-0">RPF Helpline: <strong class="text-orange">182</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Track by Reference Code -->
+  <div class="card-rail mb-4">
+    <div class="card-body">
+      <form method="GET" action="{{ url_for('grievance.grievance_portal') }}" class="row g-2 align-items-end">
+        <div class="col-md-5">
+          <label for="track-ref-input" class="form-label fw-700 text-navy small mb-1"><i class="bi bi-search me-1"></i>Track Complaint Status by Reference Code</label>
+          <input type="text" id="track-ref-input" class="form-control mono" name="ref" placeholder="e.g. RM-89210" value="{{ ref_query or '' }}">
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-primary-rail w-100">Track Status</button>
+        </div>
+      </form>
+
+      {% if tracked_grievance %}
+      <div class="grievance-card status-{{ tracked_grievance.status|lower }} mt-3 mb-0">
+        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+          <strong class="text-navy">{{ tracked_grievance.reference_code }} — {{ tracked_grievance.subject }}</strong>
+          <div class="d-flex gap-1">
+            <span class="badge bg-{{ 'danger' if tracked_grievance.ai_priority == 'CRITICAL' else ('warning text-dark' if tracked_grievance.ai_priority == 'HIGH' else 'secondary') }}">
+              AI Priority: {{ tracked_grievance.ai_priority }}
+            </span>
+            {% if tracked_grievance.status == 'OPEN' %}<span class="badge-open">OPEN</span>
+            {% elif tracked_grievance.status == 'IN_PROGRESS' %}<span class="badge-inprogress">IN PROGRESS</span>
+            {% else %}<span class="badge-resolved">RESOLVED</span>{% endif %}
+          </div>
+        </div>
+        <div class="small text-muted mb-1">{{ tracked_grievance.category }} | Filed {{ tracked_grievance.created_at.strftime('%d %b %Y %H:%M') }}</div>
+        <p class="small mb-1">{{ tracked_grievance.description }}</p>
+        {% if tracked_grievance.admin_reply %}
+        <div class="p-2 rounded mt-2 bg-emerald-soft">
+          <small class="fw-700 text-success"><i class="bi bi-reply me-1"></i>Railway Staff Reply:</small>
+          <p class="small mb-0">{{ tracked_grievance.admin_reply }}</p>
+        </div>
+        {% endif %}
+      </div>
+      {% elif ref_query %}
+      <div class="alert alert-warning mt-3 mb-0 py-2 small">No complaint found with reference code <strong>{{ ref_query }}</strong>.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- File Complaint -->
+    <div class="col-lg-6">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-pencil-square me-1"></i> File a Complaint</div>
+        <div class="card-body">
+          {% if current_user.is_authenticated and not is_admin %}
+          <form method="POST" action="{{ url_for('grievance.submit_grievance') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+              <label for="grievance-category" class="form-label fw-600">Category</label>
+              <select class="form-select" id="grievance-category" name="category" required>
+                <option value="">Select Category</option>
+                <option value="Medical Emergency (Helpline 139)">🏥 Medical Emergencies (Helpline 139)</option>
+                <option value="Coach Housekeeping & Bedroll">🧹 Coach Housekeeping &amp; Bedroll</option>
+                <option value="UPI Refund Inquiry">💰 UPI Refund Inquiries</option>
+                <option value="Pantry Food Quality">🍽️ Pantry Food Quality</option>
+                <option value="Security / Women Safety (RPF 182)">🛡️ Security / Women Safety (RPF 182)</option>
+                <option value="Staff Behaviour">👤 Staff Behaviour</option>
+                <option value="Electrical Equipment">⚡ Electrical Equipment</option>
+                <option value="Water Availability">💧 Water Availability</option>
+                <option value="Other">📝 Other</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="grievance-pnr" class="form-label fw-600">Related PNR (Optional)</label>
+              <input type="text" id="grievance-pnr" class="form-control mono" name="related_pnr" placeholder="10-digit PNR" pattern="[0-9]{10}" maxlength="10">
+            </div>
+            <div class="mb-3">
+              <label for="grievance-subject" class="form-label fw-600">Subject</label>
+              <input type="text" id="grievance-subject" class="form-control" name="subject" placeholder="Brief subject" required maxlength="200">
+            </div>
+            <div class="mb-3">
+              <label for="grievance-desc" class="form-label fw-600">Description</label>
+              <textarea id="grievance-desc" class="form-control" name="description" rows="4" placeholder="Describe your issue in detail (AI auto-triages urgency)..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-orange w-100">
+              <i class="bi bi-send me-1"></i>Submit Complaint
+            </button>
+          </form>
+          {% else %}
+          <div class="text-center py-4">
+            <i class="bi bi-lock text-muted icon-2xl"></i>
+            <p class="text-muted mt-2">Please <a href="{{ url_for('auth.login') }}" class="text-orange fw-600">passenger login</a> to file a complaint.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- My Complaints -->
+    <div class="col-lg-6">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-list-check me-1"></i> My Complaints</div>
+        <div class="card-body">
+          {% if current_user.is_authenticated and not is_admin %}
+            {% if grievances|length > 0 %}
+              {% for g in grievances %}
+              <div class="grievance-card status-{{ g.status|lower }}">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <span class="fw-700 text-navy mono">{{ g.reference_code }}</span>
+                  <div class="d-flex gap-1">
+                    <span class="badge bg-{{ 'danger' if g.ai_priority == 'CRITICAL' else ('warning text-dark' if g.ai_priority == 'HIGH' else 'secondary') }}">{{ g.ai_priority }}</span>
+                    {% if g.status == 'OPEN' %}
+                      <span class="badge-open">{{ g.status }}</span>
+                    {% elif g.status == 'IN_PROGRESS' %}
+                      <span class="badge-inprogress">IN PROGRESS</span>
+                    {% else %}
+                      <span class="badge-resolved">RESOLVED</span>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="small text-muted mb-1">{{ g.category }} | {{ g.created_at.strftime('%d %b %Y') }}</div>
+                <div class="fw-600">{{ g.subject }}</div>
+                <div class="small text-muted mt-1">{{ g.description[:140] }}{{ '...' if g.description|length > 140 }}</div>
+                {% if g.admin_reply %}
+                <div class="mt-2 p-2 rounded bg-emerald-soft">
+                  <small class="fw-700 text-success"><i class="bi bi-reply me-1"></i>Railway Response:</small>
+                  <p class="small mb-0">{{ g.admin_reply }}</p>
+                </div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-center py-4 text-muted">
+                <i class="bi bi-chat-left-text icon-2xl"></i>
+                <p class="mt-2 mb-0">No complaints filed yet.</p>
+              </div>
+            {% endif %}
+          {% else %}
+            <div class="text-center py-4 text-muted">
+              <p>Login as a passenger to view your complaint history.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

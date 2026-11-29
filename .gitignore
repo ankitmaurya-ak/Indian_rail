@@ -1,0 +1,9 @@
+.env
+.secret_key
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+railease.db
+*.sqlite3

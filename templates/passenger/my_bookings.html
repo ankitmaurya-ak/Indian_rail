@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}My Bookings – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <h2 class="section-title"><i class="bi bi-ticket-perforated me-2"></i>My Bookings</h2>
+
+  {% if bookings|length > 0 %}
+  <div class="table-responsive">
+    <table class="table table-rail">
+      <thead>
+        <tr>
+          <th>PNR</th>
+          <th>Train</th>
+          <th>Route</th>
+          <th>Date</th>
+          <th>Class</th>
+          <th>Passengers &amp; Berths</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>
+            <a href="{{ url_for('booking.pnr_enquiry', pnr=b.pnr) }}" class="fw-800 text-navy mono ls-1">{{ b.pnr }}</a>
+          </td>
+          <td>
+            <span class="train-number fs-075">{{ b.train.number }}</span>
+            <span class="small d-block">{{ b.train.name }}</span>
+          </td>
+          <td>{{ b.from_station.code }} → {{ b.to_station.code }}</td>
+          <td class="mono small">{{ b.travel_date }}</td>
+          <td><span class="text-orange fw-700">{{ b.class_type }}</span></td>
+          <td class="small">
+            {% for p in b.passengers %}
+              <div>{{ p.name }} — <strong>{{ p.coach }}/{{ p.seat_number }}</strong> ({{ p.berth_type }})</div>
+            {% endfor %}
+          </td>
+          <td class="fw-700">₹{{ b.final_amount }}</td>
+          <td>
+            {% if b.booking_status == 'CONFIRMED' %}
+              <span class="badge-cnf">CONFIRMED</span>
+            {% elif b.booking_status == 'CANCELLED' %}
+              <span class="badge-cancelled">CANCELLED</span>
+            {% else %}
+              <span class="badge-wl">{{ b.booking_status }}</span>
+              {% if wl_predictions.get(b.id) %}
+                <div class="small text-{{ wl_predictions[b.id].badge }} fw-700 mt-1">
+                  🤖 {{ wl_predictions[b.id].probability }}% {{ wl_predictions[b.id].label }}
+                </div>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td>
+            {% if b.booking_status in ['CONFIRMED', 'RAC', 'WL'] %}
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('booking.download_ticket', booking_id=b.id) }}" class="btn btn-sm btn-primary-rail" title="Download ERS PDF">
+                <i class="bi bi-download"></i> PDF
+              </a>
+              <form method="POST" action="{{ url_for('booking.cancel_booking', booking_id=b.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="button" class="btn btn-sm btn-danger-rail confirm-submit-btn"
+                        data-confirm-msg="Cancel PNR {{ b.pnr }}? IRCTC standard clerkage fee will be deducted from the refund.">
+                  <i class="bi bi-x-circle"></i> Cancel
+                </button>
+              </form>
+            </div>
+            {% elif b.booking_status == 'CANCELLED' %}
+            <div class="small">
+              <span class="badge-refunded">Refund: ₹{{ '%.2f'|format(b.refund_amount or 0) }}</span>
+              <div class="text-muted mt-1 fs-075">Clerkage: ₹{{ '%.2f'|format(b.clerkage_fee or 0) }}</div>
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🎫</div>
+    <h5 class="text-navy">No Bookings Yet</h5>
+    <p class="text-muted">You haven't made any reservations. Start by searching for trains!</p>
+    <a href="{{ url_for('booking.search_trains') }}" class="btn btn-orange mt-2"><i class="bi bi-search me-1"></i>Search Trains</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

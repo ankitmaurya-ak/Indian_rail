@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Book Ticket – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="booking-stepper">
+    <div class="step-item done"><span class="step-dot"><i class="bi bi-check"></i></span>Select Train</div>
+    <div class="step-divider done"></div>
+    <div class="step-item active"><span class="step-dot">2</span>Passenger Details</div>
+    <div class="step-divider"></div>
+    <div class="step-item"><span class="step-dot">3</span>UPI Checkout</div>
+    <div class="step-divider"></div>
+    <div class="step-item"><span class="step-dot">4</span>E-Ticket Confirmed</div>
+  </div>
+  <h2 class="section-title"><i class="bi bi-ticket-perforated me-2"></i>Passenger Reservation Details</h2>
+
+  <!-- Journey Summary -->
+  <div class="card-rail mb-4">
+    <div class="card-header-rail">
+      <i class="bi bi-train-front me-1"></i> {{ train.number }} — {{ train.name }}
+      <span class="float-end">
+        {{ train.train_type }} |
+        {% if avail_info.mode == 'CONFIRMED' %}
+        <span class="badge bg-success">{{ available_seats }} Seats Available</span>
+        {% else %}
+        <span class="badge bg-warning text-dark">{{ avail_info.label }} (🤖 {{ avail_info.ai_prob.probability }}%
+          Chance)</span>
+        {% endif %}
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="row align-items-center">
+        <div class="col-md-3">
+          <small class="text-muted">From</small>
+          <div class="fw-700 text-navy">{{ from_station.name }} ({{ from_station.code }})</div>
+        </div>
+        <div class="col-md-3">
+          <small class="text-muted">To</small>
+          <div class="fw-700 text-navy">{{ to_station.name }} ({{ to_station.code }})</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Date</small>
+          <div class="fw-700">{{ travel_date }}</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Class &amp; Quota</small>
+          <div class="fw-700 text-orange">{{ class_type }}</div>
+          <div class="small fw-600 text-navy">{{ quota_label or 'General (GN)' }}</div>
+        </div>
+        <div class="col-md-2">
+          <small class="text-muted">Fare / Person</small>
+          <div class="fw-800 text-orange fs-120">₹{{ fare }}</div>
+          {% if fare_info and fare_info.tatkal_charge > 0 %}
+          <div class="text-muted fs-072">incl. ₹{{ fare_info.tatkal_charge }} Tatkal</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if quota == 'LD' %}
+  <div class="alert alert-info py-2 px-3 small mb-3">
+    <i class="bi bi-info-circle-fill me-1"></i><strong>Ladies Quota (LD):</strong> Restricted to Female passengers (and
+    children under age 12).
+  </div>
+  {% elif quota == 'SS' %}
+  <div class="alert alert-info py-2 px-3 small mb-3">
+    <i class="bi bi-info-circle-fill me-1"></i><strong>Senior Citizen Quota (SS):</strong> Requires at least one
+    passenger aged 60+ (or Female 58+); lower berths are prioritized.
+  </div>
+  {% elif quota == 'TQ' %}
+  <div class="alert alert-warning py-2 px-3 small mb-3">
+    <i class="bi bi-lightning-charge-fill me-1"></i><strong>Tatkal Quota (TQ):</strong> Regulated Tatkal surcharge
+    included. Promotional discount coupons do not apply.
+  </div>
+  {% endif %}
+
+  <!-- Visual Coach Bay Berth Layout Preview -->
+  <div class="card-rail mb-4">
+    <div class="card-body py-3">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <span class="fw-800 text-navy small"><i class="bi bi-grid-3x2-gap-fill text-orange me-1"></i>Smart Coach Bay
+            Allocation Preview ({{ class_type }})</span>
+          <div class="small text-muted">Multi-passenger groups are clustered in the same bay. Age 60+ passengers
+            automatically receive Lower Berth priority.</div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <span class="badge bg-light text-navy border">1: LB</span>
+          {% if class_type in ['SL', '3A'] %}<span class="badge bg-light text-navy border">2: MB</span>{% endif %}
+          <span class="badge bg-light text-navy border">{{ '3' if class_type in ['SL', '3A'] else '2' }}: UB</span>
+          {% if class_type in ['SL', '3A', '2A'] %}
+          <span class="badge bg-light text-orange border">{{ '7' if class_type in ['SL', '3A'] else '5' }}: Side
+            Lower</span>
+          <span class="badge bg-light text-orange border">{{ '8' if class_type in ['SL', '3A'] else '6' }}: Side
+            Upper</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Passenger Form -->
+  <form method="POST" action="{{ url_for('booking.process_booking') }}" id="booking-pax-form"
+    data-fare-per-person="{{ fare }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="train_id" value="{{ train.id }}">
+    <input type="hidden" name="from_station" value="{{ from_station.code }}">
+    <input type="hidden" name="to_station" value="{{ to_station.code }}">
+    <input type="hidden" name="travel_date" value="{{ travel_date }}">
+    <input type="hidden" name="class_type" value="{{ class_type }}">
+    <input type="hidden" name="quota" value="{{ quota or 'GN' }}">
+
+    <div class="card-rail mb-4">
+      <div class="card-header-rail d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people me-1"></i> Passenger Details</span>
+        <span class="badge bg-warning text-dark mono" id="live-fare-preview">1 Pax × ₹{{ fare }} = ₹{{ fare }}</span>
+      </div>
+      <div class="card-body">
+        {% if saved_passengers is defined and saved_passengers|length > 0 %}
+        <div class="mb-3 p-2 rounded border bg-light d-flex flex-wrap align-items-center gap-2">
+          <span class="small fw-700 text-navy"><i class="bi bi-person-vcard text-orange me-1"></i>Master List Quick-Fill:</span>
+          {% for sp in saved_passengers %}
+          <button type="button" class="btn btn-sm btn-outline-rail py-0 px-2 saved-pax-fill-btn"
+                  data-name="{{ sp.name }}" data-age="{{ sp.age }}" data-gender="{{ sp.gender }}" data-berth="{{ sp.berth_preference }}">
+            + {{ sp.name }} ({{ sp.age }}/{{ sp.gender[0] }})
+          </button>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div id="passenger-container" data-max-passengers="{{ [6, available_seats]|min }}">
+          <div class="passenger-form-row">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span><span class="pax-num">1</span> <strong class="ms-1">Passenger 1</strong></span>
+            </div>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <input type="text" class="form-control" name="pax_name_1" placeholder="Full Name (as per ID)"
+                  aria-label="Passenger 1 full name" required>
+              </div>
+              <div class="col-md-2">
+                <input type="number" class="form-control" name="pax_age_1" placeholder="Age"
+                  aria-label="Passenger 1 age" min="1" max="120" required>
+              </div>
+              <div class="col-md-2">
+                <select class="form-select" name="pax_gender_1" aria-label="Passenger 1 gender" required>
+                  <option value="">Gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <select class="form-select" name="pax_berth_1" aria-label="Passenger 1 berth preference">
+                  <option value="No Preference">No Preference (Auto / Senior LB)</option>
+                  <option value="Lower">Lower</option>
+                  <option value="Middle">Middle</option>
+                  <option value="Upper">Upper</option>
+                  <option value="Side Lower">Side Lower</option>
+                  <option value="Side Upper">Side Upper</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-outline-rail btn-sm mt-2" id="add-passenger-btn">
+          <i class="bi bi-plus-circle me-1"></i>Add Passenger (max {{ [6, available_seats]|min }})
+        </button>
+
+        <hr class="my-3">
+
+        <h6 class="fw-700 text-navy mb-2"><i class="bi bi-envelope me-1"></i>Contact Information (for E-Ticket &amp;
+          SMS)</h6>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="contact-email" class="form-label">Email ID</label>
+            <input type="email" id="contact-email" class="form-control" name="contact_email"
+              value="{{ current_user.email if current_user.is_authenticated else '' }}" required>
+          </div>
+          <div class="col-md-6">
+            <label for="contact-mobile" class="form-label">Mobile Number</label>
+            <input type="tel" id="contact-mobile" class="form-control" name="contact_mobile"
+              value="{{ current_user.mobile if current_user.is_authenticated else '' }}" required pattern="[0-9]{10}"
+              maxlength="10">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center">
+      <button type="submit" class="btn btn-orange btn-lg px-5">
+        <i class="bi bi-credit-card me-1"></i>Proceed to Payment (<span id="live-btn-total">₹{{ fare }}</span>)
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

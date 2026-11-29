@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h2 class="section-title mb-0"><i class="bi bi-speedometer2 me-2"></i>Railway Control Dashboard</h2>
+    <span class="text-muted fw-600"><i class="bi bi-person-badge me-1"></i>{{ current_user.full_name }} ({{ current_user.role }})</span>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.total_bookings }}</div>
+        <div class="stat-label"><i class="bi bi-ticket-perforated me-1"></i>Total Bookings</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card orange">
+        <div class="stat-value">₹{{ stats.total_revenue }}</div>
+        <div class="stat-label"><i class="bi bi-cash-stack me-1"></i>Net Revenue</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card green">
+        <div class="stat-value">{{ stats.active_trains }}</div>
+        <div class="stat-label"><i class="bi bi-train-front me-1"></i>Active Trains</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card red">
+        <div class="stat-value">{{ stats.open_grievances }}</div>
+        <div class="stat-label"><i class="bi bi-exclamation-triangle me-1"></i>Open Grievances</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Operational Insights -->
+  {% if ai_insights %}
+  <div class="card-rail mb-4">
+    <div class="card-header-rail"><i class="bi bi-stars text-warning me-1"></i> AI Operations &amp; Demand Intelligence</div>
+    <div class="card-body">
+      <div class="row g-3">
+        {% for ins in ai_insights %}
+        <div class="col-md-4">
+          <div class="alert alert-{{ ins.type }} mb-0 h-100 py-2">
+            <div class="fw-800 small">{{ ins.title }}</div>
+            <div class="small mt-1">{{ ins.detail }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Quick Nav -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg col-md-4 col-6">
+      <a href="{{ url_for('admin.admin_trains') }}" class="card-rail d-block p-3 text-center">
+        <i class="bi bi-train-front text-navy icon-2xl"></i>
+        <h6 class="text-navy fw-700 mt-2 mb-0">Fleet &amp; Schedules</h6>
+      </a>
+    </div>
+    <div class="col-lg col-md-4 col-6">
+      <a href="{{ url_for('admin.admin_reservations') }}" class="card-rail d-block p-3 text-center">
+        <i class="bi bi-clipboard-data text-orange icon-2xl"></i>
+        <h6 class="text-navy fw-700 mt-2 mb-0">Reservations</h6>
+      </a>
+    </div>
+    <div class="col-lg col-md-4 col-6">
+      <a href="{{ url_for('admin.admin_charts') }}" class="card-rail d-block p-3 text-center">
+        <i class="bi bi-journal-check text-success icon-2xl"></i>
+        <h6 class="text-navy fw-700 mt-2 mb-0">Chart Prep &amp; Audit</h6>
+      </a>
+    </div>
+    <div class="col-lg col-md-6 col-6">
+      <a href="{{ url_for('admin.admin_revenue') }}" class="card-rail d-block p-3 text-center">
+        <i class="bi bi-graph-up text-navy icon-2xl"></i>
+        <h6 class="text-navy fw-700 mt-2 mb-0">Revenue</h6>
+      </a>
+    </div>
+    <div class="col-lg col-md-6 col-12">
+      <a href="{{ url_for('admin.admin_grievances') }}" class="card-rail d-block p-3 text-center">
+        <i class="bi bi-headset text-orange icon-2xl"></i>
+        <h6 class="text-navy fw-700 mt-2 mb-0">RailMadad</h6>
+      </a>
+    </div>
+  </div>
+
+  <!-- Recent Bookings -->
+  <div class="card-rail">
+    <div class="card-header-rail"><i class="bi bi-clock-history me-1"></i> Recent Bookings</div>
+    <div class="card-body">
+      {% if recent_bookings|length > 0 %}
+      <div class="table-responsive">
+        <table class="table table-rail mb-0">
+          <thead>
+            <tr>
+              <th>PNR</th>
+              <th>Passenger</th>
+              <th>Train</th>
+              <th>Route</th>
+              <th>Date</th>
+              <th>Class</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in recent_bookings %}
+            <tr>
+              <td class="fw-700 mono ls-1">{{ b.pnr }}</td>
+              <td>{{ b.user.full_name }}</td>
+              <td>{{ b.train.number }}</td>
+              <td>{{ b.from_station.code }} → {{ b.to_station.code }}</td>
+              <td>{{ b.travel_date }}</td>
+              <td><span class="text-orange fw-700">{{ b.class_type }}</span></td>
+              <td class="fw-700">₹{{ b.final_amount }}</td>
+              <td>
+                {% if b.booking_status == 'CONFIRMED' %}<span class="badge-cnf">CNF</span>
+                {% elif b.booking_status == 'CANCELLED' %}<span class="badge-cancelled">CAN</span>
+                {% else %}<span class="badge-wl">{{ b.booking_status }}</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-center text-muted py-3">No bookings yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

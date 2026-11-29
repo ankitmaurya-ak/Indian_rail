@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Live Train Schedule &amp; Halts – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="section-title mb-0"><i class="bi bi-signpost-split me-2"></i>Train Timetable &amp; Live Halt Schedule</h2>
+    <button type="button" class="btn btn-sm btn-outline-rail js-open-rail-chat">
+      <i class="bi bi-stars text-orange me-1"></i>Ask Gemini AI About Routes
+    </button>
+  </div>
+
+  <div class="row justify-content-center mb-4">
+    <div class="col-lg-7">
+      <div class="card-rail">
+        <div class="card-body">
+          <form method="GET" action="{{ url_for('booking.train_schedule') }}">
+            <label for="sched-train-no" class="form-label fw-700 text-navy">Enter 5-Digit Train Number</label>
+            <div class="input-group">
+              <span class="input-group-text bg-navy text-white"><i class="bi bi-train-front"></i></span>
+              <input type="text" id="sched-train-no" class="form-control form-control-lg mono ls-2" name="train_no"
+                     placeholder="e.g. 12301, 12952, 12559" value="{{ train_no or '' }}" pattern="[0-9]{4,5}" maxlength="5" required>
+              <button type="submit" class="btn btn-orange"><i class="bi bi-search me-1"></i>View Timetable</button>
+            </div>
+            <div class="mt-2 d-flex flex-wrap gap-2 align-items-center small">
+              <span class="text-muted fw-600">Popular:</span>
+              {% for tr in featured_trains %}
+              <a href="{{ url_for('booking.train_schedule', train_no=tr.number) }}" class="badge bg-light text-navy border text-decoration-none">
+                {{ tr.number }} — {{ tr.name }}
+              </a>
+              {% endfor %}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if local_train %}
+  <div class="card-rail mb-4">
+    <div class="card-header-rail d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span><i class="bi bi-patch-check-fill text-warning me-1"></i> {{ local_train.number }} — {{ local_train.name }} ({{ local_train.train_type }})</span>
+      <span class="badge bg-success">Bookable in RailEase • Runs: {{ local_train.runs_on }}</span>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-rail mb-0 small">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Station</th>
+              <th>Arrival</th>
+              <th>Departure</th>
+              <th>Day</th>
+              <th>Distance (km)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for stop in local_train.stops %}
+            <tr>
+              <td class="fw-700">{{ stop.stop_order }}</td>
+              <td><span class="mono fw-700 text-navy">{{ stop.station.code }}</span> — {{ stop.station.name }}</td>
+              <td class="mono">{{ stop.arrival_time or 'Source' }}</td>
+              <td class="mono">{{ stop.departure_time or 'Destination' }}</td>
+              <td>Day {{ stop.day }}</td>
+              <td class="fw-600">{{ stop.distance_from_source }} km</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if local_train.stops|length >= 2 %}
+      <div class="mt-3 text-end">
+        <a href="{{ url_for('booking.search_trains', from_station=local_train.stops[0].station.code, to_station=local_train.stops[-1].station.code, travel_date=today) }}" class="btn btn-orange btn-sm">
+          <i class="bi bi-ticket-perforated me-1"></i>Book {{ local_train.number }} Seats Now
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if live_schedule %}
+  <div class="card-rail mb-4">
+    <div class="card-header-rail d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span><i class="bi bi-broadcast text-warning me-1"></i> Live IRCTC Network Timetable: {{ live_schedule.train_no }} — {{ live_schedule.train_name }}</span>
+      <span class="badge bg-info text-dark">{{ live_schedule.from_code }} → {{ live_schedule.to_code }} • Runs: {{ live_schedule.runs_on }}</span>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-rail mb-0 small">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Station</th>
+              <th>Zone</th>
+              <th>Arrival</th>
+              <th>Departure</th>
+              <th>Halt</th>
+              <th>Distance</th>
+              <th>Day</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in live_schedule.route %}
+            <tr>
+              <td class="fw-700">{{ s.serial }}</td>
+              <td><span class="mono fw-700 text-navy">{{ s.code }}</span> — {{ s.name }}</td>
+              <td><span class="badge bg-light text-navy border">{{ s.zone }}</span></td>
+              <td class="mono">{{ s.arrival }}</td>
+              <td class="mono">{{ s.departure }}</td>
+              <td>{{ s.halt_minutes }}m</td>
+              <td class="fw-600">{{ s.distance_km }} km</td>
+              <td>Day {{ s.day }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% elif train_no and not local_train %}
+  <div class="empty-state">
+    <div class="empty-icon">🚆</div>
+    <h5 class="text-navy">Train Not Found</h5>
+    <p class="text-muted">No schedule matched train <strong>{{ train_no }}</strong>.{% if live_error %} ({{ live_error }}){% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

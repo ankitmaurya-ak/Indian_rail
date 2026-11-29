@@ -1,0 +1,68 @@
+{% macro railease_crest(variant='train', css_class='brand-logo-nav', animated=false) %}
+{% set grad_id = 'crestGrad_' ~ variant ~ ('_anim' if animated else '') %}
+<svg class="{{ css_class }}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="{{ grad_id }}" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff5722"/>
+      <stop offset="50%" stop-color="#ff7a33"/>
+      <stop offset="100%" stop-color="#ffb300"/>
+    </linearGradient>
+  </defs>
+  <circle class="{{ 'auth-logo-ring' if animated }}" cx="60" cy="60" r="46" stroke="url(#{{ grad_id }})" stroke-width="4" stroke-linecap="round"/>
+  {% if animated %}
+  <circle cx="60" cy="60" r="39" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" stroke-dasharray="4 4"/>
+  {% endif %}
+  <g class="{{ 'auth-logo-train' if animated }}">
+    {% if variant == 'shield' %}
+    <path d="M60 27 L85 38 V59 C85 75, 74 87, 60 92 C46 87, 35 75, 35 59 V38 L60 27 Z" fill="#ffffff"/>
+    <path d="M60 37 L74 43 V58 C74 68, 68 75, 60 79 C52 75, 46 68, 46 58 V43 L60 37 Z" fill="#0d1642"/>
+    <circle cx="60" cy="56" r="6" fill="#ff7a33"/>
+    {% else %}
+    <path d="M40 33 C40 24, 80 24, 80 33 L84 68 C84 75, 76 80, 60 80 C44 80, 36 75, 36 68 Z" fill="#ffffff"/>
+    <path d="M44 37 H76 L78 52 H42 Z" fill="#0d1642"/>
+    <rect x="52" y="27" width="16" height="3.5" rx="1.75" fill="#ffb300"/>
+    <circle cx="47" cy="66" r="4.5" fill="#ff5722"/>
+    <circle cx="73" cy="66" r="4.5" fill="#ff5722"/>
+    <path d="M31 94 L46 82 M89 94 L74 82 M37 90 H83" stroke="url(#{{ grad_id }})" stroke-width="3.6" stroke-linecap="round"/>
+    {% endif %}
+  </g>
+</svg>
+{% endmacro %}
+
+{% macro railease_preloader(subtitle='भारतीय रेल • Reimagined Rail Travel', duration=1750, variant='train') %}
+<div id="railease-preloader" data-duration="{{ duration }}" aria-label="RailEase Intro">
+  <div class="splash-grid"></div>
+  <div class="splash-orb"></div>
+  <div class="splash-logo-wrap">
+    <svg class="splash-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="splashAccent_{{ variant }}" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#ff5722"/>
+          <stop offset="50%" stop-color="#ff7a33"/>
+          <stop offset="100%" stop-color="#ffb300"/>
+        </linearGradient>
+      </defs>
+      <circle class="splash-ring" cx="60" cy="60" r="46" stroke="url(#splashAccent_{{ variant }})" stroke-width="3.8" stroke-linecap="round"/>
+      <circle cx="60" cy="60" r="39" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <g class="splash-train">
+        {% if variant == 'shield' %}
+        <path d="M60 27 L85 38 V59 C85 75, 74 87, 60 92 C46 87, 35 75, 35 59 V38 L60 27 Z" fill="#ffffff"/>
+        <path d="M60 37 L74 43 V58 C74 68, 68 75, 60 79 C52 75, 46 68, 46 58 V43 L60 37 Z" fill="#0d1642"/>
+        <circle cx="60" cy="56" r="6" fill="#ff7a33"/>
+        {% else %}
+        <path d="M40 33 C40 24, 80 24, 80 33 L84 68 C84 75, 76 80, 60 80 C44 80, 36 75, 36 68 Z" fill="#ffffff"/>
+        <path d="M44 37 H76 L78 52 H42 Z" fill="#0d1642"/>
+        <rect x="52" y="27" width="16" height="3.5" rx="1.75" fill="#ffb300"/>
+        <circle cx="47" cy="66" r="4.5" fill="#ff5722"/>
+        <circle cx="73" cy="66" r="4.5" fill="#ff5722"/>
+        <path d="M31 94 L46 82 M89 94 L74 82 M37 90 H83" stroke="url(#splashAccent_{{ variant }})" stroke-width="3.6" stroke-linecap="round"/>
+        {% endif %}
+      </g>
+    </svg>
+    <div class="splash-title">RAIL<span>EASE</span></div>
+    <div class="splash-subtitle">{{ subtitle }}</div>
+    <div class="splash-track-bar"><div class="splash-track-fill"></div></div>
+    <div class="splash-skip">Click anywhere to skip</div>
+  </div>
+</div>
+{% endmacro %}

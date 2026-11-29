@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}RailMadad Management – Admin{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <h2 class="section-title"><i class="bi bi-headset me-2"></i>RailMadad – AI-Triaged Grievance Console</h2>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="stat-card red">
+        <div class="stat-value">{{ stats.critical }}</div>
+        <div class="stat-label"><i class="bi bi-exclamation-octagon me-1"></i>AI Critical</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.open }}</div>
+        <div class="stat-label"><i class="bi bi-envelope-open me-1"></i>Open</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card orange">
+        <div class="stat-value">{{ stats.in_progress }}</div>
+        <div class="stat-label"><i class="bi bi-hourglass-split me-1"></i>In Progress</div>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="stat-card green">
+        <div class="stat-value">{{ stats.resolved }}</div>
+        <div class="stat-label"><i class="bi bi-check-circle me-1"></i>Resolved</div>
+      </div>
+    </div>
+  </div>
+
+  {% if grievances|length > 0 %}
+    {% for g in grievances %}
+    <div class="card-rail mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="fw-800 text-navy mono">{{ g.reference_code }}</span>
+            <span class="badge bg-{{ 'danger' if g.ai_priority == 'CRITICAL' else ('warning text-dark' if g.ai_priority == 'HIGH' else 'secondary') }}">
+              🤖 AI Priority: {{ g.ai_priority }}
+            </span>
+            <span class="badge bg-light text-dark border">Sentiment: {{ g.ai_sentiment }}</span>
+            {% if g.status == 'OPEN' %}<span class="badge-open">OPEN</span>
+            {% elif g.status == 'IN_PROGRESS' %}<span class="badge-inprogress">IN PROGRESS</span>
+            {% else %}<span class="badge-resolved">RESOLVED</span>{% endif %}
+          </div>
+          <span class="text-muted small">{{ g.created_at.strftime('%d %b %Y %H:%M') }}</span>
+        </div>
+
+        <div class="row mb-2 small">
+          <div class="col-md-3"><span class="text-muted">Passenger:</span> <strong>{{ g.user.full_name }}</strong></div>
+          <div class="col-md-3"><span class="text-muted">Category:</span> <strong>{{ g.category }}</strong></div>
+          <div class="col-md-3"><span class="text-muted">Email:</span> {{ g.user.email }}</div>
+          <div class="col-md-3"><span class="text-muted">Mobile:</span> {{ g.user.mobile }}</div>
+        </div>
+
+        <div class="mb-2">
+          <strong>{{ g.subject }}</strong>
+          <p class="text-muted small mb-0">{{ g.description }}</p>
+        </div>
+
+        {% if g.booking %}
+        <div class="small text-muted mb-2">
+          <i class="bi bi-ticket-perforated me-1"></i>Related PNR: <strong>{{ g.booking.pnr }}</strong>
+          ({{ g.booking.train.number }} — {{ g.booking.from_station.code }} → {{ g.booking.to_station.code }})
+        </div>
+        {% endif %}
+
+        {% if g.ai_suggested_reply %}
+        <div class="p-2 rounded bg-light border small mb-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+          <div><strong class="text-navy">🤖 AI Draft Reply:</strong> <span class="text-muted">{{ g.ai_suggested_reply }}</span></div>
+          <button type="button" class="btn btn-sm btn-outline-rail use-ai-reply-btn"
+                  data-target="reply-input-{{ g.id }}" data-reply="{{ g.ai_suggested_reply }}">
+            Use Draft
+          </button>
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('admin.update_grievance', grievance_id=g.id) }}" class="mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-2">
+              <label for="status-select-{{ g.id }}" class="form-label small fw-600">Update Status</label>
+              <select id="status-select-{{ g.id }}" class="form-select form-select-sm" name="status">
+                <option value="OPEN" {{ 'selected' if g.status == 'OPEN' }}>OPEN</option>
+                <option value="IN_PROGRESS" {{ 'selected' if g.status == 'IN_PROGRESS' }}>IN PROGRESS</option>
+                <option value="RESOLVED" {{ 'selected' if g.status == 'RESOLVED' }}>RESOLVED</option>
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label for="reply-input-{{ g.id }}" class="form-label small fw-600">Resolution Reply</label>
+              <input type="text" class="form-control form-control-sm" id="reply-input-{{ g.id }}" name="admin_reply" placeholder="Enter resolution details..." value="{{ g.admin_reply or '' }}">
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-sm btn-primary-rail w-100">
+                <i class="bi bi-send me-1"></i>Update
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">✅</div>
+    <h5 class="text-navy">No Grievances</h5>
+    <p class="text-muted">All clear! No passenger complaints at this time.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

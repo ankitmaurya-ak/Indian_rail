@@ -1,0 +1,438 @@
+{% extends "base.html" %}
+{% from "_macros.html" import railease_preloader %}
+{% block title %}RailEase – Modern Railway Reservation & Operations{% endblock %}
+
+{% block preloader %}
+{{ railease_preloader('भारतीय रेल • Reimagined Rail Travel', 1750, 'train') }}
+{% endblock %}
+
+{% block content %}
+<!-- ═══ Editorial Hero + Panoramic Showcase + Command Search Dock ═══ -->
+<section class="editorial-hero">
+  <div class="container-xl">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-6 fade-up">
+        <div class="hero-status-tag">
+          <span class="live-dot"></span>
+          <span>Authorized E-Ticketing • 15 Major Indian Junctions</span>
+        </div>
+        <h1 class="hero-display">
+          Travel Bharat’s Rails,<br>
+          <span class="highlight-word">Effortlessly</span> Booked.
+        </h1>
+        <p class="hero-copy">
+          Check live segment-aware seat inventory, compare SL to 1A fares, lock seats via dynamic UPI QR or VPA,
+          and download official barcode-verified ERS PDFs in seconds.
+        </p>
+        <div class="hero-pills-row">
+          <a href="{{ url_for('booking.pnr_enquiry') }}" class="hero-ghost-pill">
+            <i class="bi bi-upc-scan text-orange"></i> Live PNR Status
+          </a>
+          <a href="{{ url_for('grievance.grievance_portal') }}" class="hero-ghost-pill">
+            <i class="bi bi-headset text-navy"></i> RailMadad 139
+          </a>
+          <button type="button" class="hero-ghost-pill border-warning js-open-rail-chat">
+            <i class="bi bi-stars text-orange"></i> Ask RailEase AI
+          </button>
+        </div>
+      </div>
+
+      <div class="col-lg-6 fade-up">
+        <div class="hero-visual-frame">
+          <img src="{{ url_for('static', filename='img/hero-train.jpg') }}" alt="RailEase Express Train">
+          <div class="hero-hud-top">
+            <span class="live-dot"></span>
+            <div>
+              <div class="fw-700">12301 • Rajdhani Express</div>
+              <div class="fs-070 op-75">NDLS → HWH • Smart Family &amp; Senior Berth AI</div>
+            </div>
+          </div>
+          <div class="hero-hud-bottom">
+            <i class="bi bi-shield-check text-success fs-5"></i>
+            <span>Instant UPI QR + VPA • Zero Hidden Fees</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Unified Horizontal Command Search Dock -->
+    <div id="stations-data" hidden>
+      {% for s in stations %}<span data-code="{{ s.code }}" data-name="{{ s.name }}" data-zone="{{ s.zone }}"></span>{% endfor %}
+    </div>
+    <div class="command-search-dock fade-up">
+      <form action="{{ url_for('booking.search_trains') }}" method="GET">
+        <div class="dock-field-grid">
+          <div class="dock-cell station-autocomplete">
+            <label class="dock-cell-label" for="from_station_input"><i class="bi bi-geo-alt-fill text-navy me-1"></i>From Station</label>
+            <input type="hidden" name="from_station" id="from_station" value="">
+            <input type="text" class="station-search-input" id="from_station_input"
+                   placeholder="Type city or code (e.g. Delhi, NDLS)" autocomplete="off" required>
+            <div class="station-dropdown" role="listbox"></div>
+          </div>
+
+          <div class="text-center">
+            <button type="button" class="swap-circle-btn" id="swap-stations-btn" title="Swap Stations" aria-label="Swap origin and destination stations">
+              <i class="bi bi-arrow-left-right"></i>
+            </button>
+          </div>
+
+          <div class="dock-cell station-autocomplete">
+            <label class="dock-cell-label" for="to_station_input"><i class="bi bi-geo-alt text-orange me-1"></i>To Station</label>
+            <input type="hidden" name="to_station" id="to_station" value="">
+            <input type="text" class="station-search-input" id="to_station_input"
+                   placeholder="Type city or code (e.g. Varanasi, BSB)" autocomplete="off" required>
+            <div class="station-dropdown" role="listbox"></div>
+          </div>
+
+          <div class="dock-cell">
+            <label class="dock-cell-label" for="home-travel-date"><i class="bi bi-calendar3 me-1"></i>Journey Date</label>
+            <input type="date" id="home-travel-date" name="travel_date" required min="{{ today }}" value="{{ today }}">
+            <div class="date-quick-pills">
+              <button type="button" class="date-quick-pill active" data-date="{{ today }}">Today</button>
+              <button type="button" class="date-quick-pill" data-date="{{ tomorrow }}">Tomorrow</button>
+              <button type="button" class="date-quick-pill" data-date="{{ day_after }}">Day After</button>
+            </div>
+          </div>
+
+          <div class="dock-cell">
+            <label class="dock-cell-label" for="home-class-type"><i class="bi bi-layers me-1"></i>Preferred Class</label>
+            <select name="class_type" id="home-class-type">
+              <option value="ALL">All Classes</option>
+              <option value="SL">Sleeper (SL)</option>
+              <option value="3A">AC 3 Tier (3A)</option>
+              <option value="2A">AC 2 Tier (2A)</option>
+              <option value="1A">AC 1st (1A)</option>
+            </select>
+          </div>
+
+          <div>
+            <button type="submit" class="dock-search-btn w-100">
+              <i class="bi bi-search me-1"></i> Search Trains
+            </button>
+          </div>
+        </div>
+
+        <div class="popular-routes-bar d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-700 text-muted"><i class="bi bi-lightning-charge-fill text-orange"></i> Popular Routes:</span>
+          <button type="button" class="route-chip" data-from="NDLS" data-to="BSB">NDLS → BSB</button>
+          <button type="button" class="route-chip" data-from="NDLS" data-to="HWH">NDLS → HWH</button>
+          <button type="button" class="route-chip" data-from="NDLS" data-to="MMCT">NDLS → MMCT</button>
+          <button type="button" class="route-chip" data-from="NDLS" data-to="SBC">NDLS → SBC</button>
+          <button type="button" class="route-chip" data-from="PNBE" data-to="BSB">PNBE → BSB</button>
+          <button type="button" class="route-chip" data-from="HWH" data-to="MAS">HWH → MAS</button>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <label for="home-quota" class="small fw-700 text-muted mb-0"><i class="bi bi-tags-fill text-navy me-1"></i>Quota:</label>
+            <select name="quota" id="home-quota" class="form-select form-select-sm fw-600 quota-select-compact">
+              <option value="GN" selected>General (GN)</option>
+              <option value="TQ">Tatkal (TQ)</option>
+              <option value="LD">Ladies (LD)</option>
+              <option value="SS">Senior Citizen (SS)</option>
+            </select>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Real Website Trust Strip -->
+    <div class="trust-strip fade-up">
+      <div class="trust-item"><i class="bi bi-patch-check-fill"></i> Segment-Aware Live Seat Inventory</div>
+      <div class="trust-item"><i class="bi bi-stars"></i> AI Waitlist Prediction &amp; Auto-Promotion</div>
+      <div class="trust-item"><i class="bi bi-arrow-counterclockwise"></i> Automated IRCTC Clerkage Refunds</div>
+      <div class="trust-item"><i class="bi bi-headset"></i> AI-Triaged 24×7 RailMadad (139 / 182)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Signature Bento Grid Hub ═══ -->
+<section class="container-xl my-4 fade-up">
+  <div class="row g-3">
+    <!-- Bento 1: Live Express Departures -->
+    <div class="col-lg-5">
+      <div class="bento-card bento-dark">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <div class="bento-kicker">Real-Time Timetable</div>
+            <h5 class="fw-800 mb-0">Live Express Departures</h5>
+          </div>
+          <span class="badge bg-success bg-opacity-25 text-white border border-success border-opacity-50">Active Fleet</span>
+        </div>
+        <div class="mt-2">
+          {% for tr in featured_trains %}
+            {% if tr.stops|length >= 2 %}
+            <a href="{{ url_for('booking.search_trains', from_station=tr.stops[0].station.code, to_station=tr.stops[-1].station.code, travel_date=today) }}" class="bento-dep-item">
+              <div>
+                <span class="mono fw-700 text-warning me-2">{{ tr.number }}</span>
+                <span class="fw-600">{{ tr.name }}</span>
+              </div>
+              <div class="mono small text-white-50">
+                {{ tr.stops[0].station.code }}→{{ tr.stops[-1].station.code }}
+                <span class="text-info fw-700 ms-2">{{ tr.stops[0].departure_time or tr.stops[0].arrival_time }}</span>
+              </div>
+            </a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Bento 2: Smart Berth Engine -->
+    <div class="col-lg-4 col-md-6">
+      <div class="bento-card bento-saffron">
+        <div class="bento-kicker">Intelligent Allocation</div>
+        <h5 class="fw-800 mb-2">Family &amp; Senior Berth AI</h5>
+        <p class="small opacity-90 mb-3">
+          Clusters multi-passenger groups into the same bay across <strong>S1–S4</strong>, <strong>B1–B3</strong>, <strong>A1–A2</strong>, <strong>H1</strong> and auto-prioritizes Lower berths for Senior Citizens (60+).
+        </p>
+        <div class="berth-mini-grid">
+          <div class="berth-mini-pill">LB<div class="fs-xxs op-85">Senior</div></div>
+          <div class="berth-mini-pill">MB<div class="fs-xxs op-85">Middle</div></div>
+          <div class="berth-mini-pill">UB<div class="fs-xxs op-85">Upper</div></div>
+          <div class="berth-mini-pill">SL<div class="fs-xxs op-85">Side Low</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bento 3: Instant PNR Enquiry -->
+    <div class="col-lg-3 col-md-6">
+      <div class="bento-card bento-white">
+        <div class="bento-kicker text-orange">10-Digit Tracker</div>
+        <h5 class="fw-800 text-navy mb-2">Live PNR &amp; WL Chance</h5>
+        <p class="small text-muted mb-3">Verify confirmed berth or AI waitlist confirmation probability.</p>
+        <form action="{{ url_for('booking.pnr_enquiry') }}" method="POST" class="mt-auto">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="bento-pnr-input" class="visually-hidden">10-digit PNR number</label>
+          <input type="text" id="bento-pnr-input" class="form-control mono mb-2 ls-2 rounded-12" name="pnr" placeholder="4212345678"
+            pattern="[0-9]{10}" maxlength="10" required aria-label="10-digit PNR number">
+          <button type="submit" class="btn btn-primary-rail w-100 btn-sm py-2">
+            Check Status <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bento 4: Promo Coupons & UPI -->
+    <div class="col-lg-4 col-md-6">
+      <div class="bento-card bento-white">
+        <div class="bento-kicker text-orange">UPI QR &amp; Direct VPA</div>
+        <h5 class="fw-800 text-navy mb-3">Instant Checkout Offers</h5>
+        <div class="promo-pill-row">
+          <div><strong class="mono text-navy">RAIL10</strong> <span class="small text-muted">10% off (up to ₹500)</span></div>
+          <button type="button" class="btn btn-sm btn-link p-0 fw-700 text-orange copy-promo-btn" data-code="RAIL10">Copy</button>
+        </div>
+        <div class="promo-pill-row">
+          <div><strong class="mono text-navy">FESTIVE20</strong> <span class="small text-muted">20% off (up to ₹1000)</span></div>
+          <button type="button" class="btn btn-sm btn-link p-0 fw-700 text-orange copy-promo-btn" data-code="FESTIVE20">Copy</button>
+        </div>
+        <div class="promo-pill-row mb-0">
+          <div><strong class="mono text-navy">FIRST50</strong> <span class="small text-muted">50% off first trip</span></div>
+          <button type="button" class="btn btn-sm btn-link p-0 fw-700 text-orange copy-promo-btn" data-code="FIRST50">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bento 5: Official ERS PDF & Refunds -->
+    <div class="col-lg-4 col-md-6">
+      <div class="bento-card bento-white">
+        <div class="bento-kicker text-navy">Digital Ticketing</div>
+        <h5 class="fw-800 text-navy mb-2">Official Barcode ERS PDF</h5>
+        <p class="small text-muted mb-3">
+          1-click downloadable PDF ticket with Code128 barcode, verification QR, email/SMS confirmation, and automated RAC/WL auto-upgrade.
+        </p>
+        <div class="mt-auto d-flex gap-2">
+          <a href="{{ url_for('booking.my_bookings') if current_user.is_authenticated and not is_admin else url_for('auth.login') }}" class="btn btn-outline-rail btn-sm flex-fill">
+            <i class="bi bi-ticket-perforated me-1"></i> My Bookings
+          </a>
+          <a href="{{ url_for('booking.search_trains') }}" class="btn btn-orange btn-sm flex-fill">
+            Book Now
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bento 6: RailMadad 24x7 -->
+    <div class="col-lg-4">
+      <div class="bento-card bento-white">
+        <div class="bento-kicker text-danger">24×7 AI-Triaged Care</div>
+        <h5 class="fw-800 text-navy mb-2">RailMadad Grievance Hub</h5>
+        <p class="small text-muted mb-3">Helpline <strong>139</strong> (Medical) • RPF <strong>182</strong> (Security). Track by complaint code:</p>
+        <form action="{{ url_for('grievance.grievance_portal') }}" method="GET" class="mt-auto">
+          <div class="input-group">
+            <label for="bento-ref-input" class="visually-hidden">Complaint reference code</label>
+            <input type="text" id="bento-ref-input" class="form-control mono rounded-left-12" name="ref" placeholder="RM-89210" aria-label="Complaint reference code">
+            <button type="submit" class="btn btn-primary-rail rounded-right-12">Track</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Interactive Coach & Class Explorer ═══ -->
+<section class="container-xl my-5 fade-up">
+  <h3 class="section-title">Explore Travel Classes &amp; Coach Layouts</h3>
+  <div class="coach-explorer-card">
+    <div class="coach-tabs">
+      <button type="button" class="coach-tab-btn active" data-coach-target="coach-sl">Sleeper Class (SL)</button>
+      <button type="button" class="coach-tab-btn" data-coach-target="coach-3a">AC 3 Tier (3A)</button>
+      <button type="button" class="coach-tab-btn" data-coach-target="coach-2a">AC 2 Tier (2A)</button>
+      <button type="button" class="coach-tab-btn" data-coach-target="coach-1a">AC First Class (1A)</button>
+    </div>
+
+    <div class="coach-detail-pane" id="coach-sl">
+      <div class="w-max-650">
+        <span class="badge bg-primary bg-opacity-10 text-navy fw-700 mb-2">Coaches S1 – S4 • 72 Berths / Coach</span>
+        <h5 class="fw-800 text-navy mb-1">Economical Overnight Sleeper Travel</h5>
+        <p class="small text-muted mb-2">Open-bay 8-berth layout with Lower, Middle, Upper, Side Lower, and Side Upper berths. Ideal for budget family and group journeys.</p>
+        <div class="coach-amenity-list">
+          <span class="amenity-chip"><i class="bi bi-currency-rupee text-orange"></i> Starting ₹0.60/km</span>
+          <span class="amenity-chip"><i class="bi bi-plug text-navy"></i> Charging Points</span>
+          <span class="amenity-chip"><i class="bi bi-x-circle text-danger"></i> ₹120 Cancellation Clerkage</span>
+        </div>
+      </div>
+      <a href="{{ url_for('booking.search_trains') }}" class="btn btn-orange">Check SL Availability <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+
+    <div class="coach-detail-pane initial-hidden" id="coach-3a">
+      <div class="w-max-650">
+        <span class="badge bg-primary bg-opacity-10 text-navy fw-700 mb-2">Coaches B1 – B3 • 64 Berths / Coach</span>
+        <h5 class="fw-800 text-navy mb-1">Climate-Controlled AC 3 Tier Comfort</h5>
+        <p class="small text-muted mb-2">Fully air-conditioned 8-berth bays with complimentary clean bedroll linen, blanket, pillow, and reading lamps.</p>
+        <div class="coach-amenity-list">
+          <span class="amenity-chip"><i class="bi bi-currency-rupee text-orange"></i> Starting ₹1.40/km</span>
+          <span class="amenity-chip"><i class="bi bi-snow text-info"></i> AC + Fresh Bedroll</span>
+          <span class="amenity-chip"><i class="bi bi-x-circle text-danger"></i> ₹180 Cancellation Clerkage</span>
+        </div>
+      </div>
+      <a href="{{ url_for('booking.search_trains') }}" class="btn btn-orange">Check 3A Availability <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+
+    <div class="coach-detail-pane initial-hidden" id="coach-2a">
+      <div class="w-max-650">
+        <span class="badge bg-primary bg-opacity-10 text-navy fw-700 mb-2">Coaches A1 – A2 • 48 Berths / Coach</span>
+        <h5 class="fw-800 text-navy mb-1">Spacious AC 2 Tier with Privacy Curtains</h5>
+        <p class="small text-muted mb-2">6-berth bay configuration with no middle berth, wider seats, extra legroom, individual reading lights, and privacy curtains.</p>
+        <div class="coach-amenity-list">
+          <span class="amenity-chip"><i class="bi bi-currency-rupee text-orange"></i> Starting ₹2.10/km</span>
+          <span class="amenity-chip"><i class="bi bi-stars text-warning"></i> No Middle Berth</span>
+          <span class="amenity-chip"><i class="bi bi-x-circle text-danger"></i> ₹200 Cancellation Clerkage</span>
+        </div>
+      </div>
+      <a href="{{ url_for('booking.search_trains') }}" class="btn btn-orange">Check 2A Availability <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+
+    <div class="coach-detail-pane initial-hidden" id="coach-1a">
+      <div class="w-max-650">
+        <span class="badge bg-warning bg-opacity-25 text-dark fw-700 mb-2">Coach H1 • 24 Berths • Private Lockable Cabins</span>
+        <h5 class="fw-800 text-navy mb-1">Executive AC First Class Suites</h5>
+        <p class="small text-muted mb-2">Flagship private 2-berth coupes &amp; 4-berth cabins with lockable doors, carpeted corridors, attendant call bell, and premium bedding.</p>
+        <div class="coach-amenity-list">
+          <span class="amenity-chip"><i class="bi bi-currency-rupee text-orange"></i> Starting ₹3.50/km</span>
+          <span class="amenity-chip"><i class="bi bi-lock-fill text-success"></i> Lockable Coupe/Cabin</span>
+          <span class="amenity-chip"><i class="bi bi-x-circle text-danger"></i> ₹240 Cancellation Clerkage</span>
+        </div>
+      </div>
+      <a href="{{ url_for('booking.search_trains') }}" class="btn btn-orange">Check 1A Availability <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Popular Express Corridors ═══ -->
+<section class="container-xl my-5 fade-up">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="section-title mb-0">Popular Express Corridors</h3>
+    <a href="{{ url_for('booking.search_trains') }}" class="fw-700 small text-orange">Browse all trains <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-3 col-sm-6">
+      <a href="{{ url_for('booking.search_trains', from_station='NDLS', to_station='HWH', travel_date=today) }}" class="corridor-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="train-number">12301</span>
+          <span class="train-type-badge">Rajdhani • Daily</span>
+        </div>
+        <h6 class="fw-800 text-navy mt-2 mb-0">Howrah Rajdhani</h6>
+        <div class="corridor-line">
+          <span class="mono small fw-700">NDLS</span>
+          <span class="dot"></span><span class="track"></span><span class="dot end"></span>
+          <span class="mono small fw-700">HWH</span>
+        </div>
+        <div class="d-flex justify-content-between small text-muted mb-2">
+          <span>16:55 → 09:55 (17h)</span>
+          <span>1,447 km</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+          <span class="fw-700 text-navy">3A • 2A • 1A</span>
+          <span class="text-orange fw-800">Check Seats →</span>
+        </div>
+      </a>
+    </div>
+    <div class="col-lg-3 col-sm-6">
+      <a href="{{ url_for('booking.search_trains', from_station='NDLS', to_station='MMCT', travel_date=today) }}" class="corridor-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="train-number">12952</span>
+          <span class="train-type-badge">Rajdhani • Daily</span>
+        </div>
+        <h6 class="fw-800 text-navy mt-2 mb-0">Mumbai Rajdhani</h6>
+        <div class="corridor-line">
+          <span class="mono small fw-700">NDLS</span>
+          <span class="dot"></span><span class="track"></span><span class="dot end"></span>
+          <span class="mono small fw-700">MMCT</span>
+        </div>
+        <div class="d-flex justify-content-between small text-muted mb-2">
+          <span>16:35 → 08:35 (16h)</span>
+          <span>1,384 km</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+          <span class="fw-700 text-navy">3A • 2A • 1A</span>
+          <span class="text-orange fw-800">Check Seats →</span>
+        </div>
+      </a>
+    </div>
+    <div class="col-lg-3 col-sm-6">
+      <a href="{{ url_for('booking.search_trains', from_station='NDLS', to_station='BSB', travel_date=today) }}" class="corridor-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="train-number">12559</span>
+          <span class="train-type-badge">Superfast • Daily</span>
+        </div>
+        <h6 class="fw-800 text-navy mt-2 mb-0">Shiv Ganga Express</h6>
+        <div class="corridor-line">
+          <span class="mono small fw-700">NDLS</span>
+          <span class="dot"></span><span class="track"></span><span class="dot end"></span>
+          <span class="mono small fw-700">BSB</span>
+        </div>
+        <div class="d-flex justify-content-between small text-muted mb-2">
+          <span>18:55 → 04:40 (9h 45m)</span>
+          <span>764 km</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+          <span class="fw-700 text-navy">SL • 3A • 2A • 1A</span>
+          <span class="text-orange fw-800">Check Seats →</span>
+        </div>
+      </a>
+    </div>
+    <div class="col-lg-3 col-sm-6">
+      <a href="{{ url_for('booking.search_trains', from_station='NDLS', to_station='SBC', travel_date=today) }}" class="corridor-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="train-number">12627</span>
+          <span class="train-type-badge">Superfast • Daily</span>
+        </div>
+        <h6 class="fw-800 text-navy mt-2 mb-0">Karnataka Express</h6>
+        <div class="corridor-line">
+          <span class="mono small fw-700">NDLS</span>
+          <span class="dot"></span><span class="track"></span><span class="dot end"></span>
+          <span class="mono small fw-700">SBC</span>
+        </div>
+        <div class="d-flex justify-content-between small text-muted mb-2">
+          <span>21:15 → 06:20 (33h 5m)</span>
+          <span>2,444 km</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+          <span class="fw-700 text-navy">SL • 3A • 2A • 1A</span>
+          <span class="text-orange fw-800">Check Seats →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

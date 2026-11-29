@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Payment – RailEase{% endblock %}
+
+{% block content %}
+<div class="container-xl my-4 fade-up">
+  <div class="booking-stepper">
+    <div class="step-item done"><span class="step-dot"><i class="bi bi-check"></i></span>Select Train</div>
+    <div class="step-divider done"></div>
+    <div class="step-item done"><span class="step-dot"><i class="bi bi-check"></i></span>Passenger Details</div>
+    <div class="step-divider done"></div>
+    <div class="step-item active"><span class="step-dot">3</span>UPI Checkout</div>
+    <div class="step-divider"></div>
+    <div class="step-item"><span class="step-dot">4</span>E-Ticket Confirmed</div>
+  </div>
+  <h2 class="section-title"><i class="bi bi-credit-card me-2"></i>UPI Checkout &amp; Seat Lock</h2>
+
+  <!-- Temporary 7-Minute Seat Hold Countdown Banner -->
+  <div id="seat-hold-banner" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4 shadow-sm">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-hourglass-split fs-4 text-navy"></i>
+      <div>
+        <div class="fw-800 text-navy">Seats Temporarily Held For Checkout</div>
+        <div class="small text-muted">Complete UPI verification before the lock expires and inventory returns to the public pool.</div>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <div class="px-3 py-1 rounded bg-white border text-navy fw-800 mono fs-115" id="seat-hold-countdown" data-seconds="{{ hold_seconds if hold_seconds is defined else 420 }}">07:00</div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Fare Summary -->
+    <div class="col-lg-5">
+      <div class="card-rail">
+        <div class="card-header-rail"><i class="bi bi-receipt me-1"></i> Fare Summary ({{ booking_data.txn_ref }})</div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between mb-2">
+            <span>Train</span>
+            <strong>{{ booking_data.train_number }} — {{ booking_data.train_name }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span>Route</span>
+            <strong>{{ booking_data.from_station }} → {{ booking_data.to_station }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span>Date</span>
+            <strong>{{ booking_data.travel_date }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span>Class &amp; Quota</span>
+            <span><strong class="text-orange">{{ booking_data.class_type }}</strong> <span class="badge bg-navy ms-1">{{ booking_data.quota_label or 'General (GN)' }}</span></span>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span>Passengers</span>
+            <strong>{{ booking_data.passengers|length }}</strong>
+          </div>
+          <hr>
+          <div class="d-flex justify-content-between mb-1">
+            <span>Fare (per person)</span>
+            <span>₹{{ booking_data.fare_per_person }}</span>
+          </div>
+          {% if booking_data.tatkal_charge and booking_data.tatkal_charge > 0 %}
+          <div class="d-flex justify-content-between mb-1 small text-muted">
+            <span>↳ Tatkal Surcharge (included)</span>
+            <span>₹{{ booking_data.tatkal_charge }} / pax</span>
+          </div>
+          {% endif %}
+          <div class="d-flex justify-content-between mb-1">
+            <span>× {{ booking_data.passengers|length }} Passengers</span>
+            <span>₹{{ booking_data.total_fare }}</span>
+          </div>
+          {% if booking_data.discount_amount > 0 %}
+          <div class="d-flex justify-content-between mb-1 discount-applied">
+            <span>🎉 Coupon ({{ booking_data.coupon_code }})</span>
+            <span>- ₹{{ booking_data.discount_amount }}</span>
+          </div>
+          {% endif %}
+          <hr>
+          <div class="d-flex justify-content-between fs-125">
+            <strong class="text-navy">Total Payable</strong>
+            <strong class="text-orange">₹{{ booking_data.final_amount }}</strong>
+          </div>
+
+          <hr>
+          <h6 class="fw-700 text-navy small">Passengers:</h6>
+          {% for p in booking_data.passengers %}
+          <div class="d-flex justify-content-between small">
+            <span>{{ loop.index }}. {{ p.name }} ({{ p.age }}/{{ p.gender }})</span>
+            <span class="text-muted">{{ 'Senior LB' if p.age >= 60 and p.berth_preference == 'No Preference' else p.berth_preference }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment Panel -->
+    <div class="col-lg-7">
+      <div class="payment-panel">
+        <h4 class="text-navy fw-800 mb-3"><i class="bi bi-wallet2 me-2"></i>Choose UPI Payment Method</h4>
+
+        <div class="btn-group w-100 mb-4" role="group">
+          <input type="radio" class="btn-check" name="pay_mode" id="mode-qr" autocomplete="off" checked>
+          <label class="btn btn-outline-primary fw-600" for="mode-qr">
+            <i class="bi bi-qr-code me-1"></i>Scan Dynamic UPI QR
+          </label>
+
+          <input type="radio" class="btn-check" name="pay_mode" id="mode-vpa" autocomplete="off">
+          <label class="btn btn-outline-primary fw-600" for="mode-vpa">
+            <i class="bi bi-at me-1"></i>Direct UPI ID / VPA
+          </label>
+        </div>
+
+        <!-- QR Code Section -->
+        <div id="qr-payment-section">
+          <div class="qr-code-container">
+            <img src="{{ qr_code }}" alt="Dynamic UPI QR Code">
+          </div>
+          <p class="fw-600 mt-2 mb-1">Payable Amount: <span class="text-orange fs-135">₹{{ booking_data.final_amount }}</span></p>
+          <div class="upi-apps">
+            <span class="upi-app-badge">📱 Google Pay</span>
+            <span class="upi-app-badge">📱 PhonePe</span>
+            <span class="upi-app-badge">📱 Paytm</span>
+            <span class="upi-app-badge">📱 BHIM</span>
+            <span class="upi-app-badge">📱 Cred</span>
+          </div>
+          <div class="my-2">
+            <p class="text-muted small mb-1">Merchant UPI ID:</p>
+            <div class="pnr-display fs-100-ls">{{ upi_id }}</div>
+          </div>
+        </div>
+
+        <!-- Direct UPI ID / VPA Section -->
+        <div id="vpa-payment-section" class="initial-hidden text-start p-3 rounded border bg-light mb-3">
+          <label for="upi-vpa-input" class="form-label fw-700 text-navy">Enter Your UPI ID / Virtual Payment Address (VPA)</label>
+          <div class="input-group input-group-lg mb-2">
+            <span class="input-group-text bg-navy text-white"><i class="bi bi-phone"></i></span>
+            <input type="text" class="form-control" id="upi-vpa-input" placeholder="e.g. passenger@okicici or 9876543210@ybl">
+          </div>
+          <div class="small text-muted">
+            <i class="bi bi-info-circle me-1"></i>Supported handles: @okicici, @okhdfcbank, @ybl, @paytm, @upi, @axl
+          </div>
+          <div class="mt-3 p-2 bg-white rounded border d-flex justify-content-between">
+            <span class="text-muted">Collect Request Amount</span>
+            <strong class="text-orange">₹{{ booking_data.final_amount }}</strong>
+          </div>
+        </div>
+
+        <hr>
+
+        <form method="POST" action="{{ url_for('booking.confirm_payment') }}" id="payment-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="booking_session" value="{{ session_id }}">
+          <input type="hidden" name="payment_method" id="payment-method-input" value="UPI QR">
+          <input type="hidden" name="upi_vpa" id="upi-vpa-hidden" value="">
+          <div class="mb-3 text-start mx-auto w-max-340">
+            <label for="payment-txn-id" class="form-label small fw-700 text-navy">UPI Transaction / UTR Reference</label>
+            <input type="text" id="payment-txn-id" class="form-control mono text-center" name="payment_txn_id" value="{{ booking_data.txn_ref }}" required minlength="6">
+          </div>
+          <button type="button" class="btn btn-success-rail btn-lg px-5" id="confirm-payment-btn">
+            <i class="bi bi-check-circle me-1"></i>Verify Payment &amp; Lock Seats
+          </button>
+        </form>
+
+        <form method="POST" action="{{ url_for('booking.release_hold') }}" class="mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="booking_session" value="{{ session_id }}">
+          <button type="submit" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-x-circle me-1"></i>Cancel Checkout &amp; Release Held Seats
+          </button>
+        </form>
+
+        <p class="text-muted small mt-3 mb-0">
+          <i class="bi bi-shield-check me-1"></i>Atomic SQLite seat lock &amp; session-verified UPI checkout.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
